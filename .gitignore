@@ -3,3 +3,4 @@ rureviews.tsv
 node_modules/
 .env
 .env.*
+/datasets/

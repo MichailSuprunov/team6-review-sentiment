@@ -1,26 +1,76 @@
 <!doctype html>
-<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Тональность отзывов · Команда 6</title>
-<style>
-[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;color:#202b36;background:#f4f6f7;font:16px/1.5 "Segoe UI",Arial,sans-serif}header{background:#173942;color:white}header div,main{max-width:1080px;margin:auto;padding:20px 30px}header div{display:flex;align-items:center;justify-content:space-between}header b{font-size:19px}header span{font-size:14px;color:#c5dddd}main{padding-top:32px}h1{font-size:clamp(28px,5vw,44px);line-height:1.13;letter-spacing:-.04em;margin:4px 0 24px}h2{font-size:21px;margin:0 0 14px}h3{font-size:17px}nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
-button,select,.file{font:inherit;padding:9px 15px;border:1px solid #becbce;border-radius:7px;background:white;color:#1f3b42;cursor:pointer}button:focus-visible,select:focus-visible,textarea:focus-visible,.file:focus-within{outline:3px solid #4487bc;outline-offset:2px}nav button[aria-pressed=true],.primary{background:#156454;color:white;border-color:#156454}button:hover,.file:hover{filter:brightness(.96)}article{background:white;border:1px solid #d5dfe0;border-radius:12px;padding:22px;margin-bottom:16px}.cols{display:grid;grid-template-columns:1.35fr 1fr;gap:16px}.cols article{min-width:0}textarea{width:100%;height:100px;border:1px solid #acbdbf;border-radius:6px;padding:11px;font:inherit;resize:vertical;margin:0 0 9px}p{margin:8px 0 16px}.hint,small{color:#52656a;font-size:14px}.file{display:inline-block;position:relative}.file input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.spread{justify-content:space-between}.tag{display:inline-block;border-radius:5px;padding:3px 9px;font-size:14px}.c0{background:#dff3ea;color:#165643}.c1{background:#e8eef5;color:#35495e}.c2{background:#fbe7e2;color:#933724}table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #e1e8e8;vertical-align:top}td:first-child{overflow-wrap:anywhere;white-space:pre-wrap}th{font-size:13px;color:#53656a}button:disabled{opacity:.5;cursor:default}.scroll{overflow:auto}#status{color:#155a4c;font-weight:600;margin:0 0 15px}#status:empty{margin:0}details{margin:15px 0}summary{cursor:pointer}footer{font-size:13px;color:#54686c;margin-bottom:20px}@media(max-width:680px){.cols{display:block}main,header div{padding:16px}article{padding:15px}.row{gap:7px}}
-</style>
-<header><div><b>Анализ отзывов</b><span>Команда № 6</span></div></header>
-<main><h1>Тональность отзывов</h1>
-<nav aria-label="Разделы"><button id="analyzeNav" aria-pressed="true">Анализ</button><button id="qualityNav" aria-pressed="false">Проверка модели</button></nav>
-<section id="analysis"><div class="cols"><article><h2><label for="review">Один отзыв</label></h2><textarea id="review" placeholder="Например, «Доставили вовремя, покупкой доволен»" maxlength="10000"></textarea><button class="primary" id="run">Определить тональность</button></article>
-<article><h2>Пакетная обработка</h2><p class="hint">Загрузите CSV в кодировке UTF-8 со столбцом «отзыв» или «text». Разделитель — запятая, точка с запятой или табуляция.</p><label class="file">Выбрать CSV<input id="upload" type="file" accept=".csv,.tsv,text/csv" aria-label="Выбрать файл CSV"></label></article></div>
-<div role="status" id="status"></div><article><div class="row spread"><h2>Результаты</h2><button id="download">Скачать выборку</button></div><p id="totals" class="hint"></p>
-<label>Тональность <select id="filter"><option value="">Все отзывы</option></select></label>
-<div class="scroll"><table><thead><tr><th>Отзыв</th><th>Тональность</th></tr></thead><tbody id="results"></tbody></table></div><p id="empty" class="hint"></p>
-<div class="row" id="pager"><button id="prev">Назад</button><small id="page"></small><button id="next">Вперёд</button></div></article>
-<footer id="storageNote">История сохраняется в этом браузере на этом компьютере.</footer></section>
-<section id="quality" hidden><article><h2>Качество классификации</h2><p>Модель обучена на 18 000 реальных отзывах о женской одежде и аксессуарах из <a href="https://github.com/sismetanin/rureviews">RuReviews</a> (С. Сметанин и М. Комаров, 2019). Авторы получили метки из оценок покупателей. Проверочная выборка содержит ещё 3 000 отзывов, по 1 000 на класс. Перед разделением удалены совпадающие нормализованные тексты и исключены тексты с противоречивой разметкой. Macro-F1 усредняет F1 трёх классов с равным весом. Оценка относится только к этим примерам.</p><div id="metrics"></div>
-<h3>Матрица ошибок основной модели</h3><p class="hint">Строки показывают исходную разметку, столбцы — прогноз.</p><div id="matrix" class="scroll"></div>
-<details><summary>Посмотреть 24 примера из проверочной выборки</summary><div id="cases" class="scroll"></div></details></article>
-<article><h2>Как определяется тональность</h2><p>Базовый метод подсчитывает положительные и отрицательные слова с учётом ближайшего отрицания. Основная модель обучается на размеченных текстах. Многоклассовая логистическая регрессия вычисляет три оценки по признакам текста и выбирает класс с наибольшей оценкой. Признаки включают слова, пары соседних слов, начала слов и словарные признаки тональности. Веса слов рассчитываются методом TF-IDF.</p><p class="hint">Модель обучена на русскоязычных отзывах об одежде и аксессуарах. На товарах других категорий качество может отличаться. Сарказм, смешанные оценки и новая лексика могут приводить к ошибкам. При отсутствии знакомых признаков модель выбирает нейтральный класс.</p></article></section></main>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Анализ отзывов · Команда № 6</title>
+<style>/* STYLE */</style>
+</head>
+<body>
+<header class="siteHeader"><div class="shell masthead">
+  <div class="identity"><span class="brandMark" aria-hidden="true"></span><h1>Анализ отзывов</h1></div>
+  <div class="headerActions">
+    <details class="fileHelp"><summary>Формат файла</summary><p>Загрузите CSV или TSV в UTF-8 до 32 МБ. Укажите текст в столбце «отзыв». Добавьте столбец «товар» для сравнения и «дата» для динамики. Подойдут даты вида 07.12.2026 или 2026-12-07.</p></details>
+    <label class="upload"><span aria-hidden="true">↑</span> Загрузить CSV<input id="upload" type="file" accept=".csv,.tsv,text/csv" multiple aria-label="Загрузить CSV"></label>
+  </div>
+</div></header>
+<main class="shell">
+  <p id="status" role="status" class="status"></p>
+  <section class="filterBar" aria-label="Фильтры аналитики и отзывов">
+    <label>Товар или источник<select id="sellerProduct"><option value="">Все товары и источники</option></select></label>
+    <label>Тема<select id="listTopic"><option value="">Все темы</option></select></label>
+    <label>Тональность<select id="filter"><option value="">Любая</option><option value="0">Положительная</option><option value="1">Нейтральная</option><option value="2">Отрицательная</option><option value="none">Без текста</option></select></label>
+    <div class="dateField"><span>Период</span><details id="dateControl"><summary id="dateSummary">За всё время</summary>
+      <div class="datePopup"><label>С даты<input id="dateFrom" type="date"></label><label>По дату<input id="dateTo" type="date"></label><button id="resetDates">Сбросить даты</button></div>
+    </details></div>
+    <label class="searchField">Поиск по тексту<span class="searchBox"><input id="reviewSearch" type="search" placeholder="Найти слова в отзывах"></span></label>
+    <div id="activeFilters" class="filterExtras" hidden>
+      <label id="complaintControl" hidden><input id="complaintOnly" type="checkbox"> Только жалобы по теме</label>
+      <button id="clearListPeriod" hidden></button>
+      <button id="resetReviewFilters" class="link">Сбросить фильтры</button>
+    </div>
+    <span id="dateNote" role="status" class="hint" hidden></span>
+  </section>
+  <div class="workspace" id="workspace">
+    <aside id="sellerPanel" class="analysisColumn" aria-labelledby="analysisTitle">
+      <div class="panelHeading"><h2 id="analysisTitle">Аналитика</h2></div>
+      <article class="surface sentimentCard"><h3>Тональность отзывов</h3><div id="kpis"></div></article>
+      <details class="breakdown" id="breakdown" open>
+        <summary>Темы жалоб и динамика</summary>
+        <article class="surface"><h3>Темы жалоб</h3><div id="complaints"></div></article>
+        <article class="surface"><div class="row spread"><h3>Динамика негатива</h3>
+          <select id="interval" aria-label="Группировка по времени"><option value="week">По неделям</option><option value="month">По месяцам</option></select></div>
+          <div id="timeline"></div></article>
+      </details>
+    </aside>
+    <section id="reviewList" aria-labelledby="feedTitle">
+      <div class="panelHeading"><h2 id="feedTitle">Лента отзывов</h2><span id="totals" class="counter" role="status"></span></div>
+      <div class="surface feedPanel">
+        <ul id="results" class="reviewFeed" tabindex="0" aria-label="Отзывы с тегами"></ul>
+        <p id="empty" class="emptyFeed" hidden></p>
+        <div id="pager"><button id="prev" aria-label="Предыдущая страница">← Назад</button><small id="page"></small><button id="next" aria-label="Следующая страница">Вперёд →</button></div>
+      </div>
+    </section>
+  </div>
+  <details class="extraPanel" id="buyerPanel"><summary>Сравнение</summary><div class="extraBody">
+    <div class="row filters"><label>Ваш товар<select id="leftProduct"></select></label><label>Конкурент<select id="rightProduct"></select></label><label>Тема сравнения<select id="buyerTopic"><option value="">Общая тональность</option></select></label></div>
+    <details class="scoreHelp"><summary>Как считаются показатели</summary><p>Индекс тональности — среднее по текстам. Положительный отзыв даёт 100 баллов, нейтральный — 50, отрицательный — 0. Рейтинг покупателей — среднее только по звёздам из CSV, в том числе у записей без текста. Тема сравнения уточняет доли похвалы и жалоб. Индекс и рейтинг характеризуют товар целиком за выбранный период.</p></details><p id="buyerNote" class="hint"></p><div id="comparison" class="cards"></div>
+  </div></details>
+  <details class="extraPanel" id="quality"><summary>Проверка модели</summary>
+  <article><h2>Качество классификации</h2><p id="trainingDescription"></p><p class="hint">Macro-F1 уравновешивает вклад трёх классов. Метки в источниках основаны на звёздах и могут расходиться с настроением текста.</p>
+  <div id="metrics" class="scroll"></div><p id="negativeRecall" class="hint" hidden></p>
+  <div id="englishMetrics" hidden><h3>Англоязычные отзывы</h3><p class="hint">Проверка общей тональности по звёздам. Yelp используется только для проверки на другом типе отзывов.</p><div id="englishTable" class="scroll"></div></div>
+  <h3>Матрица ошибок на RuReviews</h3><p class="hint">Строки показывают исходную разметку, столбцы — прогноз.</p><div id="matrix" class="scroll"></div>
+  <details><summary>Посмотреть 24 примера из проверочной выборки</summary><div id="cases" class="scroll"></div></details></article>
+  <article><h2>Как разбираются отзывы</h2><p>Тональность определяет логистическая регрессия на признаках TF-IDF. Модель учитывает слова, словосочетания и короткие фрагменты слов. При нейтральном прогнозе отдельное правило проверяет, не ограничивается ли похвала одним достоинством на фоне явной жалобы. Темы ищутся по словарю.</p><p class="hint">Метрики оценивают тональность всего текста. Качество тематических тегов требует отдельной разметки.</p></article>
+</details>
+<footer id="storageNote">Отзывы обрабатываются и хранятся в этом браузере.</footer>
+</main>
 <script>
 /* MODEL */
+/* REVIEWS */
+/* DASHBOARD */
+/* CORPUS */
 /* APP */
-</script></html>
-
+</script>
+</body></html>
