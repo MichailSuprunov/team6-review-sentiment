@@ -4,13 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Анализ отзывов · Команда № 6</title>
+<script>
+const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+let chosenTheme;
+try { chosenTheme = localStorage.getItem('review-display-theme'); } catch {}
+function applyTheme() {
+  const theme = ['light','dark'].includes(chosenTheme) ? chosenTheme : systemTheme.matches ? 'dark' : 'light';
+  document.documentElement.dataset.theme = theme;
+  document.getElementById('themeSwitch')?.setAttribute('aria-checked',String(theme === 'dark'));
+}
+applyTheme();
+systemTheme.addEventListener('change',applyTheme);
+</script>
 <style>/* STYLE */</style>
 </head>
 <body>
 <header class="siteHeader"><div class="shell masthead">
   <div class="identity"><span class="brandMark" aria-hidden="true"></span><h1>Анализ отзывов</h1></div>
+  <label class="globalSearch searchBox"><input id="reviewSearch" type="search" aria-label="Поиск по тексту отзывов" placeholder="Поиск по отзывам"></label>
   <div class="headerActions">
-    <details class="fileHelp"><summary>Формат файла</summary><p>Загрузите CSV или TSV в UTF-8 до 32 МБ. Укажите текст в столбце «отзыв». Добавьте столбец «товар» для сравнения и «дата» для динамики. Подойдут даты вида 07.12.2026 или 2026-12-07.</p></details>
+    <button id="themeSwitch" type="button" role="switch" aria-checked="false"><span aria-hidden="true"></span>Тёмная тема</button>
+    <details class="fileHelp" name="review-popup"><summary>Формат файла</summary><p>Загрузите CSV или TSV в UTF-8 до 32 МБ. Укажите текст в столбце «отзыв». Добавьте столбец «товар» для выбора товара и «дата» для динамики. Подойдут даты вида 07.12.2026 или 2026-12-07.</p></details>
     <label class="upload"><span aria-hidden="true">↑</span> Загрузить CSV<input id="upload" type="file" accept=".csv,.tsv,text/csv" multiple aria-label="Загрузить CSV"></label>
   </div>
 </div></header>
@@ -20,12 +34,11 @@
     <label>Товар или источник<select id="sellerProduct"><option value="">Все товары и источники</option></select></label>
     <label>Тема<select id="listTopic"><option value="">Все темы</option></select></label>
     <label>Тональность<select id="filter"><option value="">Любая</option><option value="0">Положительная</option><option value="1">Нейтральная</option><option value="2">Отрицательная</option><option value="none">Без текста</option></select></label>
-    <div class="dateField"><span>Период</span><details id="dateControl"><summary id="dateSummary">За всё время</summary>
+    <div class="dateField"><span>Период</span><details id="dateControl" name="review-popup"><summary id="dateSummary">За всё время</summary>
       <div class="datePopup"><label>С даты<input id="dateFrom" type="date"></label><label>По дату<input id="dateTo" type="date"></label><button id="resetDates">Сбросить даты</button></div>
     </details></div>
-    <label class="searchField">Поиск по тексту<span class="searchBox"><input id="reviewSearch" type="search" placeholder="Найти слова в отзывах"></span></label>
     <div id="activeFilters" class="filterExtras" hidden>
-      <label id="complaintControl" hidden><input id="complaintOnly" type="checkbox"> Только жалобы по теме</label>
+      <label id="topicAngleControl" hidden>Оценка темы <select id="topicAngle"><option value="mentions">Все упоминания</option><option value="complaints">Только жалобы</option><option value="praise">Только похвала</option></select></label>
       <button id="clearListPeriod" hidden></button>
       <button id="resetReviewFilters" class="link">Сбросить фильтры</button>
     </div>
@@ -33,12 +46,18 @@
   </section>
   <div class="workspace" id="workspace">
     <aside id="sellerPanel" class="analysisColumn" aria-labelledby="analysisTitle">
-      <div class="panelHeading"><h2 id="analysisTitle">Аналитика</h2></div>
-      <article class="surface sentimentCard"><h3>Тональность отзывов</h3><div id="kpis"></div></article>
+      <div class="panelHeading"><h2 id="analysisTitle">Аналитика</h2><button id="exportAnalytics" type="button" disabled title="Сводка по выбранным отзывам в CSV (UTF-8)">Скачать отчёт</button></div>
+      <article class="surface sentimentCard"><h3>Тональность отзывов</h3><div id="kpis"></div>
+        <button id="mixedFinding" type="button" hidden><span>Жалобы в положительных отзывах</span><strong></strong><span class="findingArrow" aria-hidden="true">→</span></button>
+      </article>
+      <article class="surface" id="customerTopics"><h3>О чём пишут покупатели</h3>
+        <div class="topicModes" role="group" aria-label="Показатель по темам">
+          <button data-metric="mentions" aria-pressed="true">Упоминания</button><button data-metric="complaints" aria-pressed="false">Жалобы</button><button data-metric="praise" aria-pressed="false">Похвала</button>
+        </div><div id="topicChart"></div>
+      </article>
       <details class="breakdown" id="breakdown" open>
-        <summary>Темы жалоб и динамика</summary>
-        <article class="surface"><h3>Темы жалоб</h3><div id="complaints"></div></article>
-        <article class="surface"><div class="row spread"><h3>Динамика негатива</h3>
+        <summary id="trendSummary">Количество отзывов</summary>
+        <article class="surface"><div class="row spread"><h3 id="trendTitle">Количество отзывов</h3>
           <select id="interval" aria-label="Группировка по времени"><option value="week">По неделям</option><option value="month">По месяцам</option></select></div>
           <div id="timeline"></div></article>
       </details>
@@ -52,10 +71,6 @@
       </div>
     </section>
   </div>
-  <details class="extraPanel" id="buyerPanel"><summary>Сравнение</summary><div class="extraBody">
-    <div class="row filters"><label>Ваш товар<select id="leftProduct"></select></label><label>Конкурент<select id="rightProduct"></select></label><label>Тема сравнения<select id="buyerTopic"><option value="">Общая тональность</option></select></label></div>
-    <details class="scoreHelp"><summary>Как считаются показатели</summary><p>Индекс тональности — среднее по текстам. Положительный отзыв даёт 100 баллов, нейтральный — 50, отрицательный — 0. Рейтинг покупателей — среднее только по звёздам из CSV, в том числе у записей без текста. Тема сравнения уточняет доли похвалы и жалоб. Индекс и рейтинг характеризуют товар целиком за выбранный период.</p></details><p id="buyerNote" class="hint"></p><div id="comparison" class="cards"></div>
-  </div></details>
   <details class="extraPanel" id="quality"><summary>Проверка модели</summary>
   <article><h2>Качество классификации</h2><p id="trainingDescription"></p><p class="hint">Macro-F1 уравновешивает вклад трёх классов. Метки в источниках основаны на звёздах и могут расходиться с настроением текста.</p>
   <div id="metrics" class="scroll"></div><p id="negativeRecall" class="hint" hidden></p>
@@ -70,6 +85,8 @@
 /* MODEL */
 /* REVIEWS */
 /* DASHBOARD */
+/* ASPECTS */
+/* EXPORT */
 /* CORPUS */
 /* APP */
 </script>

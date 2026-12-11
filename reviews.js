@@ -9,18 +9,41 @@ const reviewFields = {
   id: ['id', 'идентификатор']
 };
 const topicRules = [
-  ['Размер и посадка', /^(размер|посадк|маломер|большемер|сидит|сидят|сел[аи]?|жмет|велик|тесн|подош)/u],
-  ['Ткань и материал', /^(ткан|материал|просвеч|колет|колюч|линя|катыш|мягк)/u],
+  ['Размер и посадка', /^(размер|посадк|маломер|большемер|сидит|сидят|сел[аи]?$|жмет|велик|тесн|подош)/u,'clothes'],
+  ['Ткань и материал', /^(ткан|материал|просвеч|колет|колюч|линя|катыш)/u,'clothes'],
   ['Цвет', /^(цвет|оттен)/u],
-  ['Пошив и сборка', /^(шов|шв[а-ы]|строчк|нитк|пошив|сборк|брак|разошл|оторв)/u],
+  ['Пошив и сборка', /^(шов|шв[ауыо]|строчк|нитк|пошив|разошл|оторв)/u,'clothes'],
+  ['Вкус', /^(вкус|притор|горчит|послевкус|химоз)/u,'protein'],
+  ['Питательные свойства', /^(питательн|белк|бжу|сытость)/u,'protein'],
+  ['Растворимость', /^(растворя|размешива|комоч|комкует)/u,'protein'],
   ['Доставка', /^(достав|курьер|опозд|привез|задерж)/u],
   ['Упаковка', /^(упаков|коробк|пакет|помят)/u],
   ['Цена', /^(цен[аеыу]|ценник|дешев|дорог|переплат)/u],
-  ['Батарея и зарядка', /^(заряд|батаре|аккумулятор|разряж)/u],
-  ['Работа устройства', /^(устройств|нагрев|греет|завис|перегрев|сломал)/u],
+  ['Батарея и зарядка', /^(заряд|батаре|аккумулятор|разряж)/u,'tech'],
+  ['Работа устройства', /^(устройств|нагрев|греет|завис|перегрев|сломал)/u,'tech'],
+  ['Сборка устройства', /^(сборк|люфт)/u,'tech'],
   ['Обслуживание', /^(персонал|вежлив|сотрудник|мастер|сервис|поддержк|нахам)/u],
   ['Срок выполнения', /^(срок|ожидани|вовремя|ждал|ждала)/u]
 ];
+const productDomains = [
+  ['clothes',/(?:^|[^а-яa-z])(?:одежд|обув|рубаш|плать|джинс|худи|футболк|толстовк|куртк|юбк|блуз|брюк|свитер|пальто|кроссовк|носк|clothing\b|shirts?\b|dresses\b|dress\b|jeans\b)/u],
+  ['tech',/(?:^|[^а-яa-z])(?:электроник|техник[ауие](?![а-я])|телефон|смартфон|ноутбук|наушник|планшет|монитор|пылесос|принтер|телевизор|электрочайник|фен[ауы]?(?![а-я])|electronics\b|headphones?\b|laptops?\b)/u],
+  ['protein',/(?:^|[^а-яa-z])(?:протеин|спортпит|спортивное питание|гейнер|protein\b|whey\b)/u]
+];
+const textDomains = [
+  ['clothes',/(?:^|[^а-яa-z])(?:ткань|ткани|тканью|маломер|большемер|швы|шов|рукав|пошив|катыш|fabric\b|seams?\b)/u],
+  ['tech',/(?:^|[^а-яa-z])(?:аккумулятор|батаре[йяю]|зарядк|перегрев|смартфон|наушник|battery\b)/u],
+  ['protein',/(?:^|[^а-яa-z])(?:протеин|шейкер|бжу|послевкус|приторн|белка(?![а-я])|protein\b|flavou?r\b)/u]
+];
+function productDomain(row) {
+  if (row.corpus === 'RuReviews') return 'clothes';
+  const descriptor = [row.category, row.product, row.text];
+  for (const [index,value] of descriptor.entries()) {
+    const matches = (index === 2 ? textDomains : productDomains).filter(([,pattern]) => pattern.test(normalized(value || '')));
+    if (matches.length === 1) return matches[0][0];
+  }
+  return '';
+}
 const topicLabels = ['Похвала', 'Упоминание', 'Жалоба', 'Смешанная оценка'];
 const topicPositive = /^(мягк|ровн|крепк|цел[аоы]|удоб|идеаль|приятн|стойк|подош)/u;
 const topicNegative = /^(маломер|большемер|жмет|тесн|велик|просвеч|колюч|колет|линя|катыш|разошл|оторв|помят|смят|порв|дорог|крив|слаб|разряж|перегрев|тонковат|затянул)/u;
@@ -102,13 +125,14 @@ function readReviews(input) {
   if (!reviews.length) throw Error('В файле нет текстов отзывов или оценок.');
   return reviews;
 }
-function labelTopics(text) {
+function labelTopics(text, family) {
+  const rules = topicRules.filter(([, , domain]) => !domain || domain === family);
   const found = new Map();
   const parts = normalized(text).split(/[.!?;\n]+|(?:,\s*|\s+)(?:но|зато|однако|а)(?:\s+|$)/u);
   for (const part of parts) {
     const words = tokens(part);
     const mentions = [];
-    for (const [name, pattern] of topicRules) {
+    for (const [name, pattern] of rules) {
       for (const [index, word] of words.entries()) if (pattern.test(word)) mentions.push({ name, index });
     }
     for (const { name } of mentions) if (!found.has(name)) found.set(name, { positive: false, negative: false });
@@ -134,31 +158,19 @@ function labelTopics(text) {
 }
 function analyzeReview(row) {
   const label = row.text ? predict(row.text) : null;
-  const tags = labelTopics(row.text);
+  const family = row.text ? productDomain(row) : '';
+  let tags = labelTopics(row.text,family);
+  if (!row.corpus && row.text) {
+    const byName = new Map(tags.map(tag => [tag.name,tag]));
+    for (const {name,matches} of reviewAspects(row.text,family)) {
+      const positive = matches.some(r => r[1] === '+'), negative = matches.some(r => r[1] === '-');
+      if (positive || negative || !byName.has(name)) byName.set(name,{name,tone: positive && negative ? 3 : negative ? 2 : positive ? 0 : 1});
+    }
+    tags = [...byName.values()];
+  }
   return { ...row, label, tags };
 }
 function productKey(row) {
   if (!row.product) return '';
   return JSON.stringify([row.category, row.product, row.seller].map(value => normalized(value || '')));
-}
-function comparisonStats(rows) {
-  const stats = { texts: 0, tones: [0, 0, 0], rated: 0, ratingTotal: 0, topics: new Map() };
-  for (const row of rows) {
-    if (row.rating != null) {
-      stats.rated++;
-      stats.ratingTotal += row.rating;
-    }
-    if (row.label == null) continue;
-    stats.texts++;
-    stats.tones[row.label]++;
-    for (const { name, tone } of row.tags) {
-      const counts = stats.topics.get(name) || { mentions: 0, praise: 0, complaints: 0 };
-      counts.mentions++;
-      if (tone === 0 || tone === 3) counts.praise++;
-      if (tone === 0 && row.text.length <= 135 && !counts.example) counts.example = row.text;
-      if (tone >= 2) counts.complaints++;
-      stats.topics.set(name, counts);
-    }
-  }
-  return stats;
 }

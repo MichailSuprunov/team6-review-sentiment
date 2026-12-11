@@ -4,33 +4,70 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Анализ отзывов · Команда № 6</title>
+<script>
+const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+let chosenTheme;
+try { chosenTheme = localStorage.getItem('review-display-theme'); } catch {}
+function applyTheme() {
+  const theme = ['light','dark'].includes(chosenTheme) ? chosenTheme : systemTheme.matches ? 'dark' : 'light';
+  document.documentElement.dataset.theme = theme;
+  document.getElementById('themeSwitch')?.setAttribute('aria-checked',String(theme === 'dark'));
+}
+applyTheme();
+systemTheme.addEventListener('change',applyTheme);
+</script>
 <style>:root {
   color-scheme: light;
-  --display: "Franklin Gothic Medium", "Trebuchet MS", sans-serif;
-  --ui: "Franklin Gothic Book", "Trebuchet MS", sans-serif;
-  --paper: #ffffff;
-  --mist: #f5f4f4;
-  --ink: #202422;
-  --muted: #515954;
-  --line: #dce1de;
-  --accent: #212623;
-  --positive: #78818a;
-  --neutral: #c5c6c6;
-  --negative: #874554;
-  --track: #e8e7e7;
+  --ui: "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --display: "Segoe UI Variable Display", "Segoe UI", sans-serif;
+  --paper: #fff;
+  --mist: #f3f6f9;
+  --ink: #172432;
+  --muted: #546272;
+  --line: #dce2e8;
+  --accent: #185980;
+  --positive: #227eae;
+  --neutral: #87949f;
+  --negative: #bb5037;
+  --track: #eaf0f4;
+}
+:root {
+  --control-line:#b8c2ca;
+  --hover:#e9f1f7;
+  --selected:#174f71;
+  --on-selected:#fff;
+  --bar:#576b7b;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --paper:#171d24;
+  --mist:#222c36;
+  --ink:#e7edf3;
+  --muted:#a9b5c1;
+  --line:#36414d;
+  --accent:#8cccf3;
+  --positive:#55afe0;
+  --neutral:#8995a2;
+  --negative:#f08d73;
+  --track:#323d48;
+  --control-line:#566571;
+  --hover:#303f4b;
+  --selected:#99c9e6;
+  --on-selected:#142737;
+  --bar:#879fb2;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; color: var(--ink); background: var(--paper); font: 15px/1.5 var(--ui); }
-.shell { width: min(1512px,100%); margin: auto; padding-inline: clamp(14px,3vw,48px); }
-.siteHeader { background: linear-gradient(110deg, #fff 45%, #f3f5f4); border-bottom: 1px solid var(--line); }
+.shell { width: min(1392px,100%); margin: auto; padding-inline: clamp(14px,3vw,48px); }
+.siteHeader { background: var(--paper); border-bottom: 1px solid var(--line); }
 .masthead, .identity, .headerActions, .row, .panelHeading, .meta, #pager { display: flex; align-items: center; }
 .masthead { min-height: 76px; justify-content: space-between; gap: 12px; }
-.identity { gap: 12px; min-width: 0; }
+.identity { color:var(--ink); gap: 12px; min-width: 0; }
 .brandMark { width: 40px; height: 40px; position: relative; flex: none; }
 .brandMark::before, .brandMark::after { content: ""; position: absolute; width: 70%; height: 60%; border-radius: 30% 30% 30% 4%; }
-.brandMark::before { bottom: 8%; right: 0; border: 2px solid var(--ink); transform: scaleX(-1); }
-.brandMark::after { top: 4%; left: 0; background: var(--ink); outline: 3px solid var(--paper); }
+.brandMark::before { bottom: 8%; right: 0; border: 2px solid currentColor; transform: scaleX(-1); }
+.brandMark::after { top: 4%; left: 0; background: currentColor; outline: 3px solid var(--paper); color:#297caa; }
 h1,h2,h3,p { margin: 0; }
 h1 { font-size: clamp(20px,2.4vw,30px); letter-spacing: -.045em; line-height: 1.15; }
 h2 { font-size: clamp(22px,2vw,29px); letter-spacing: -.035em; line-height: 1.2; }
@@ -39,12 +76,12 @@ h3 { font-size: 17px; letter-spacing: -.02em; line-height: 1.3; }
 button, select, input, summary { font: inherit; }
 button, select, summary, .upload { cursor: pointer; }
 button, select, input:not([type=file]):not([type=checkbox]), #dateControl summary {
-  min-width: 0; color: var(--ink); background: white; border: 1px solid #cccccc; border-radius: 8px; padding: 8px 10px;
+  min-width: 0; color: var(--ink); background: var(--paper); border: 1px solid var(--control-line); border-radius: 5px; padding: 8px 10px;
 }
-button:hover:enabled, #dateControl summary:hover, select:hover { background-color: #f2f2f2; border-color: #888888; }
+button:hover:enabled, #dateControl summary:hover, select:hover { background-color: var(--hover); border-color: var(--muted); }
 button:disabled { cursor: default; }
 :focus-visible, .upload:focus-within { outline: 3px solid #333333; outline-offset: 2px; }
-.upload { display: inline-flex; gap: 9px; align-items: center; position: relative; color: white; background: var(--accent); border-radius: 9px; padding: 9px 16px; font-size: 14px; font-weight: 650; white-space: nowrap; }
+.upload { display: inline-flex; gap: 9px; align-items: center; position: relative; color: white; background: var(--accent); border-radius: 9px; padding: 5px 12px; font-size: 14px; font-weight: 650; white-space: nowrap; }
 .upload span { font-size: 18px; line-height: 1; }
 .upload:hover { background: #333333; }
 .upload input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
@@ -52,47 +89,51 @@ button:disabled { cursor: default; }
 summary { font-weight: 600; }
 .fileHelp, #dateControl { position: relative; }
 .fileHelp summary { font-size: 13px; color: var(--muted); }
-.fileHelp p, .datePopup { position: absolute; z-index: 4; margin-top: 6px; border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: white; box-shadow: 0 8px 24px #0000001c; }
+.fileHelp p, .datePopup { position: absolute; z-index: 4; margin-top: 6px; border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--paper); box-shadow: 0 8px 24px #0000001c; }
 .fileHelp p { right: 0; width: min(310px,80vw); font-size: 13px; }
-main { padding-block: 20px; }
+main { padding-block: 9px; }
 .status { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
 .status:empty { display: none; }
-.surface, .filterBar, .extraPanel { background: white; border: 1px solid var(--line); border-radius: 14px; }
+.surface, .filterBar, .extraPanel { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; }
 .filterBar { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(0,1fr) minmax(0,.92fr) minmax(0,.92fr) minmax(0,1.4fr); gap: 10px 14px; padding: 13px 18px 15px; }
 .filterBar > label, .dateField, .datePopup label, .filters label { display: grid; align-content: start; gap: 4px; color: var(--muted); font-size: 12px; font-weight: 600; min-width: 0; }
-.filterBar select, .filterBar input:not([type=checkbox]), #dateControl summary { height: 38px; width: 100%; font-size: 14px; font-weight: 400; }
+.filterBar select, .filterBar input:not([type=checkbox]), #dateControl summary { height: 32px; padding-block: 4px; width: 100%; font-size: 13px; font-weight: 400; }
 #dateControl summary { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; list-style: none; padding-right: 21px; }
 #dateControl summary::after { content: "⌄"; position: absolute; right: 9px; top: 6px; }
 .datePopup { display: grid; gap: 8px; min-width: 190px; }
 .searchBox { position: relative; display: block; }
 .searchBox input { padding-left: 32px !important; }
 .searchBox::before, .searchBox::after { content: ""; pointer-events: none; position: absolute; }
-.searchBox::before { width: 9px; height: 9px; top: 12px; left: 12px; border: 1.6px solid var(--muted); border-radius: 50%; }
-.searchBox::after { width: 6px; height: 1.6px; background: var(--muted); transform: rotate(45deg); left: 21px; top: 23px; }
+.searchBox::before { width: 9px; height: 9px; top: 9px; left: 12px; border: 1.6px solid var(--muted); border-radius: 50%; }
+.searchBox::after { width: 6px; height: 1.6px; background: var(--muted); transform: rotate(45deg); left: 21px; top: 20px; }
 .filterExtras { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; grid-column: 1/-1; }
 .filterExtras label { cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 13px; }
 input[type=checkbox] { accent-color: var(--accent); }
 button.link, #clearListPeriod { color: var(--accent); border: 0; font-size: 13px; }
 button.link { background: transparent; padding: 3px 0; text-decoration: underline; text-underline-offset: 3px; }
-#clearListPeriod { padding: 3px 8px; background: #eeeeee; }
-#dateNote { grid-column: 1/-1; color: #171717; }
-.workspace { display: grid; grid-template-columns: minmax(335px,.85fr) minmax(0,1.6fr); align-items: start; gap: clamp(16px,2.1vw,32px); margin-block: 24px; }
+#clearListPeriod { padding: 3px 8px; background: var(--mist); }
+#dateNote { grid-column: 1/-1; color: var(--ink); }
+.workspace { display: grid; grid-template-columns: minmax(335px,.85fr) minmax(0,1.6fr); align-items: start; gap: clamp(16px,2.1vw,32px); margin-block: 16px; }
 .analysisColumn, #reviewList, .surface { min-width: 0; }
 .panelHeading { min-height: 36px; gap: 9px; margin: 0 0 11px 1px; }
 .counter { background: #242424; color: #ffffff; border-radius: 18px; padding: 2px 9px; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .analysisColumn .surface { padding: 16px 18px; margin: 0 0 10px; }
 .analysisColumn article:last-child { margin-bottom: 0; }
 .breakdown > summary { display: none; }
-#kpis { display: flex; align-items: center; gap: clamp(12px,1.4vw,22px); margin-top: 15px; }
-.toneRing { width: clamp(92px,8.2vw,116px); aspect-ratio: 1; border-radius: 50%; padding: 9px; background: var(--track); flex: none; }
-.ringCenter { border-radius: inherit; background: white; width: 100%; height: 100%; display: grid; align-content: center; justify-items: center; line-height: 1.25; }
-.ringCenter strong { font-size: clamp(17px,1.4vw,22px); font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
-.ringCenter span { font-size: 11px; color: var(--muted); }
-.toneList { flex: 1; min-width: 0; }
-button.toneRow { width: 100%; display: grid; grid-template-columns: 8px minmax(0,1fr) max-content; align-items: center; gap: 7px; padding: 6px 3px; border: 0; border-radius: 5px; text-align: left; font-size: 13px; }
-.toneRow strong, .chartValue { font-variant-numeric: tabular-nums; }
-.toneRow[aria-pressed=true] { background: #eaeaea; }
-.swatch { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+#kpis { display:grid; grid-template-columns:clamp(72px,7vw,100px) minmax(0,1fr); align-items:center; gap:clamp(9px,1.3vw,20px); margin-top:14px; }
+@property --arc-reveal { syntax:"<percentage>"; inherits:false; initial-value:100%; }
+.toneRing { position:relative; aspect-ratio:1; border-radius:50%; padding:8px; background:var(--track); }
+.ringArcs { position:absolute; inset:0; border-radius:inherit; mask-image:conic-gradient(black 0 var(--arc-reveal),transparent var(--arc-reveal) 100%); }
+.ringCenter { position:relative; display:grid; place-items:center; height:100%; border-radius:50%; background:var(--paper); font-size:clamp(15px,1.4vw,20px); font-weight:600; font-variant-numeric:tabular-nums; }
+.toneList { display:grid; gap:2px; min-width:0; }
+button.toneRow { width:100%; display:flex; justify-content:space-between; align-items:center; gap:6px; padding:5px 8px; color:var(--muted); background:transparent; border:0; border-radius:0; text-align:left; font-size:13px; }
+.toneRow:hover:enabled { color:var(--ink); background:var(--mist); }
+button.toneRow[aria-pressed=true] { color:var(--ink); background:var(--mist); border-radius:6px; font-weight:700; }
+.toneRow:focus-visible { outline-offset:0; }
+.toneRow strong, .chartValue { font-variant-numeric:tabular-nums; }
+.toneRow strong { font-weight:600; }
+.toneRow:nth-child(1) strong { color:var(--positive); }
+.toneRow:nth-child(3) strong { color:var(--negative); }
 .segment0 { background: var(--positive); }
 .segment1 { background: var(--neutral); }
 .segment2 { background: var(--negative); }
@@ -109,7 +150,7 @@ button.issueLine, button.chartLine { width: 100%; border: 0; border-radius: 5px;
 .issueLine .chartTrack { grid-column: 1/-1; }
 .chartValue { color: var(--muted); font-size: 12px; text-align: right; white-space: nowrap; }
 .chartLine { grid-template-columns: minmax(0,1.2fr) minmax(16px,.65fr) max-content; }
-.checkNote { margin-top: 10px; padding: 8px 10px; border-left: 3px solid #444444; background: #f5f5f5; color: var(--ink); font-size: 13px; }
+.checkNote { margin-top: 10px; padding: 8px 10px; border-left: 3px solid #444444; background: var(--mist); color: var(--ink); font-size: 13px; }
 .row { gap: 8px; flex-wrap: wrap; }
 .spread { justify-content: space-between; }
 #interval { font-size: 12px; padding: 4px 6px; }
@@ -117,22 +158,32 @@ button.issueLine, button.chartLine { width: 100%; border: 0; border-radius: 5px;
 .reviewFeed { list-style: none; margin: 0; padding: 0; overflow-y: auto; max-height: clamp(350px,calc(100dvh - 327px),840px); scrollbar-color: #bcbcbc transparent; }
 .reviewFeed:focus-visible { outline-offset: -3px; }
 .reviewFeed li { padding: 14px clamp(14px,1.6vw,24px); }
-.reviewFeed li + li { border-top: 1px solid #e8e8e8; }
+.reviewFeed li + li { border-top: 1px solid var(--line); }
 .meta { flex-wrap: wrap; justify-content: space-between; gap: 0 12px; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
 .sourceName { font-weight: 650; overflow-wrap: anywhere; }
 .reviewText { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.46; }
 .reviewTags { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 8px; }
-.sentimentTag, button.reviewTag { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; line-height: 1.4; }
-.sentimentTag { display: inline-flex; gap: 5px; align-items: center; background: #f0f0f0; color: var(--ink); font-weight: 600; }
-.sentimentTag::before, .comparisonMetrics .hasTone dt::before { content: ""; display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--marker); }
+button.reviewTag { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; line-height: 1.4; }
 .c0 { --marker: var(--positive); }
 .c1 { --marker: var(--neutral); }
 .c2 { --marker: var(--negative); }
-button.reviewTag { border: 1px solid #dddddd; color: #414141; background: #fafafa; }
+button.reviewTag { color:var(--muted); background:var(--paper); border:1px solid var(--control-line); }
+button.reviewTag:hover:enabled, button.reviewTag:focus-visible { color:var(--ink); background:var(--hover); border-color:var(--accent); }
+.reviewTags { gap:4px 6px; margin-top:6px; }
+.reviewFeed li { position:relative; }
+.reviewFeed li:has(.reviewTone) { padding-inline-start:18px; }
+.reviewTone { position:absolute; inset-inline-start:0; top:17px; width:4px; height:18px; border-radius:3px; background:var(--marker); }
+
+#mixedFinding { margin-top:14px; width:100%; display:grid; grid-template-columns:1fr auto; text-align:left; gap:2px 8px; padding:8px 10px; background:var(--mist); border:0; border-radius:6px; }
+#mixedFinding > span:first-child { color:var(--muted); font-size:12px; }
+#mixedFinding strong { grid-row:2; font-size:14px; font-weight:600; }
+#mixedFinding .findingArrow { grid-column:2; grid-row:1/3; align-self:center; font-size:19px; }
+#mixedFinding:hover { background:var(--hover); }
+.meta time:only-child { margin-left:auto; }
 .emptyFeed { padding: 30px 20px; color: var(--muted); }
 #pager { justify-content: space-between; padding: 9px 14px; border-top: 1px solid var(--line); }
 #pager button { padding: 5px 10px; font-size: 13px; }
-#pager button:disabled { color: #757575; }
+#pager button:disabled { color: var(--muted); }
 .extraPanel { margin: 8px 0; }
 .extraPanel > summary { padding: 12px 18px; }
 .extraBody, #quality article { padding: 4px 18px 18px; }
@@ -178,80 +229,111 @@ footer { margin: 14px 0; }
   .cards { grid-template-columns: 1fr; }
   .filters select { max-width: 100%; }
 }
-.siteHeader .fileHelp summary { color: var(--muted); }
+.globalSearch { flex:0 1 345px; margin-inline:clamp(8px,2vw,32px) auto; }
+.globalSearch input[type=search] { width:100%; height:33px; border:1px solid var(--line); background:var(--mist); border-radius:18px; font-size:14px; }
+@media (max-width:760px) { .masthead { flex-wrap:wrap; } .globalSearch { margin:0; flex:1 1 150px; } }
+.siteHeader .fileHelp summary { color:var(--muted); }
 .siteHeader .fileHelp p { color: var(--ink); }
-.siteHeader .upload { background: var(--accent); color: white; }
-.siteHeader .upload:hover { background: #383e3a; }
+.siteHeader .upload { background:var(--ink); color:var(--paper); }
+.siteHeader .upload:hover { background:var(--selected); color:var(--on-selected); }
 .siteHeader :focus-visible, .siteHeader .upload:focus-within { outline-color: var(--accent); }
-.comparisonMetrics .hasTone dt::before { margin-right: 6px; }
 #dateNote:not([hidden]) { border-left: 3px solid var(--negative); padding-left: 8px; }
-.scoreHelp { margin-top: 12px; color: var(--muted); font-size: 13px; }
-.scoreHelp p { max-width: 82ch; }
-#buyerPanel > summary { font-size: 18px; }
-#buyerPanel .filters { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
-#buyerPanel .filters select { width: 100%; }
-#comparison { align-items: start; gap: 14px; }
-#comparison .card { padding: clamp(14px,2vw,24px); background: white; }
-.roleTag { display: inline-block; font-size: 12px; font-weight: 650; color: #555555; }
-.card h3 { margin: 3px 0; font-size: 21px; }
-.comparisonMetrics { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); margin: 12px 0; gap: 12px; }
-.comparisonMetrics > div { border-top: 1px solid var(--line); padding-top: 8px; }
-.comparisonMetrics dt { font-size: 13px; color: var(--muted); }
-.comparisonMetrics dd { margin: 2px 0; font-size: clamp(17px,2vw,24px); line-height: 1.25; font-weight: 650; }
-.comparisonMetrics small { font-size: 12px; }
-.insightButton { display: block; margin-top: 9px; font-size: 13px; font-weight: 600; }
-.card .insightNote { margin: 9px 0 0; padding: 9px 12px; border-radius: 7px; color: var(--ink); background: #f2f2f2; font-size: 13px; }
-.card .insightNote.isComplaint { border-inline-start: 3px solid var(--negative); color: var(--negative); background: #faf6f7; }
-@media (max-width: 580px) {
-  #buyerPanel .filters { grid-template-columns: 1fr; }
-  #comparison { grid-template-columns: 1fr; }
-}
 @media (min-width: 761px) {
-  .masthead { min-height: clamp(84px,7vw,100px); }
-  .identity { gap: 14px; }
-  .brandMark { width: 44px; height: 44px; font-size: 41px; }
-  h1 { font: 400 clamp(38px,3.8vw,56px)/1.08 var(--display); letter-spacing: -.035em; }
+  .masthead { min-height: 61px; }
+  .identity { gap: 10px; }
+  .brandMark { width: 27px; height: 27px; font-size: 26px; }
+  h1 { font: 650 clamp(23px,2vw,29px)/1.16 var(--display); letter-spacing: -.035em; }
   .filterBar label, .dateField > span { font-size: 13px; }
-  .filterBar { padding: 8px 0 17px; background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
-  .workspace { gap: clamp(20px,2.1vw,34px); grid-template-columns: minmax(312px, .87fr) minmax(0, 1.6fr); }
-  .analysisColumn { background: var(--mist); padding: 17px clamp(15px,1.5vw,24px) 5px; border-radius: 14px; }
-  #reviewList { padding-top: 17px; }
-  .panelHeading { min-height: 36px; margin: 0 0 13px; }
-  .panelHeading h2 { font: 400 clamp(24px,2vw,30px)/1.15 var(--display); letter-spacing: -.02em; }
+  .filterBar { grid-template-columns:minmax(0,1.65fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr); gap:8px 18px; padding: 5px 0 14px; background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+  .workspace { gap: clamp(20px,2.1vw,34px); grid-template-columns: minmax(290px, .85fr) minmax(0, 1.65fr); }
+  .analysisColumn { padding:0 clamp(16px,2vw,30px) 0 0; border-right:1px solid var(--line); }
+  #reviewList { padding-top:0; }
+  .panelHeading { min-height: 38px; margin: 0 0 8px; }
+  .panelHeading h2 { font: 600 clamp(21px,1.7vw,26px)/1.15 var(--display); letter-spacing: -.02em; }
   .counter { padding: 0 0 0 8px; border-left: 1px solid #999; border-radius: 0; background: transparent; color: var(--muted); }
   .surface, .extraPanel { border: 0; border-radius: 0; background: transparent; }
   .analysisColumn .surface { border-top: 1px solid var(--line); padding: 13px 0 14px; margin: 0; }
-  .toneRing { width: clamp(104px,9vw,139px); padding: 10px; }
-  .ringCenter { background: var(--mist); }
-  .ringCenter strong { font-family: var(--display); font-weight: 400; font-size: clamp(22px,1.8vw,29px); }
   .feedPanel { border-top: 1px solid var(--line); }
-  .reviewFeed { max-height: clamp(320px,calc(100dvh - 356px),820px); scrollbar-gutter: stable; }
+  .reviewFeed { max-height: clamp(320px,calc(100dvh - 259px),820px); scrollbar-gutter: stable; }
   .reviewFeed li { padding: 12px 12px 13px 0; }
-  .reviewText { font: 17px/1.5 var(--ui); max-width: 72ch; }
-  .analysisColumn :is(.toneRow, .issueLine, .chartLine) { background-color: transparent; }
-  .analysisColumn :is(.toneRow, .issueLine, .chartLine):hover:enabled, .analysisColumn .toneRow[aria-pressed=true] { background-color: white; }
+  .reviewText { font: 15px/1.55 var(--ui); max-width: 82ch; }
+  .analysisColumn :is(.issueLine, .chartLine) { background-color: transparent; }
+  .analysisColumn :is(.issueLine, .chartLine):hover:enabled { background-color: var(--mist); }
   .sourceName, .reviewTags { font-size: 13px; }
-  .sentimentTag { background: transparent; padding-left: 0; }
+  .analysisColumn .surface, .feedPanel { border-top-color:var(--line); }
   #pager { padding-inline: 0; }
   .extraPanel { border-top: 1px solid var(--line); margin-block: 0; }
   .extraPanel > summary { padding-inline: 0; }
   .extraBody, #quality article { padding-inline: 0; }
 }
-@media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
-  .upload { transition: background-color 140ms ease; }
-  .issueFill, .chartTrack > .segment2 { transform-origin: left center; animation: showMeasure 200ms ease-out both; }
-  .insightNote:not([hidden]) { animation: showInsight 160ms ease-out both; }
+#sellerPanel > .panelHeading { justify-content:space-between; gap:12px; }
+#exportAnalytics { font:600 13px var(--ui); border:1px solid var(--line); background:var(--paper); color:var(--ink); padding:5px 10px; }
+#exportAnalytics:hover:enabled { color:var(--paper); background:var(--accent); }
+#exportAnalytics:disabled { opacity:.5; }
+.topicModes { display:flex; gap:2px; margin:9px 0; border-bottom:1px solid var(--line); }
+.topicModes button { color:var(--muted); background:transparent; padding:5px 8px; border:0; border-radius:0; }
+.topicModes button[aria-pressed=true] { color:var(--accent); box-shadow:inset 0 -2px var(--accent); font-weight:700; }
+.topicBar { background:var(--bar); }
+#topicChart .issueLine[aria-pressed=true] {
+  background: var(--mist);
+  color: var(--accent);
+  font-weight: 700;
+}
+#topicChart .issueLine[aria-pressed=true] .chartValue { color: inherit; }
+#topicChart > .link { margin-top:5px; }
+:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+
+.reviewText { overflow: clip; }
+.chartTrack > span { flex: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root { --motion-quick: 150ms ease-out; --motion-data: 220ms cubic-bezier(.2,.7,.25,1); }
+  :is(button, select, summary, .upload, .chartValue) {
+    transition: color var(--motion-quick), background-color var(--motion-quick), border-color var(--motion-quick), box-shadow var(--motion-quick);
+  }
+  #themeSwitch span::after { transition:transform var(--motion-quick); }
+  details[name="review-popup"]::details-content {
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity var(--motion-quick), transform var(--motion-quick), content-visibility var(--motion-quick) allow-discrete;
+  }
+  details[name="review-popup"][open]::details-content { opacity: 1; transform: none; }
+  details[name="review-popup"]:not([open]) > :not(summary) { pointer-events: none; interactivity: inert; }
+  @supports (interpolate-size: allow-keywords) {
+    :is(#quality, #quality article details, #breakdown)::details-content {
+      interpolate-size: allow-keywords;
+      block-size: 0;
+      overflow: clip;
+      opacity: 0;
+      transition: block-size var(--motion-data), opacity var(--motion-quick), content-visibility var(--motion-data) allow-discrete;
+    }
+    :is(#quality, #quality article details, #breakdown)[open]::details-content { block-size: auto; opacity: 1; overflow: visible; }
+  }
 }
 
-@keyframes showMeasure { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes showInsight { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: none; } }
+#themeSwitch { display:inline-flex; align-items:center; gap:7px; padding:5px 2px; white-space:nowrap; border:0; background:transparent; color:var(--ink); font-size:13px; }
+#themeSwitch span { width:27px; height:16px; border-radius:12px; background:var(--muted); padding:3px; }
+#themeSwitch span::after { content:""; display:block; width:10px; height:10px; background:var(--paper); border-radius:50%; }
+#themeSwitch[aria-checked=true] span { background:var(--accent); }
+#themeSwitch[aria-checked=true] span::after { transform:translateX(11px); }
+.timelineGroup { margin:7px 0 2px; font-size:12px; font-weight:600; color:var(--muted); }
+.timelineGroup::first-letter { text-transform:uppercase; }
+#timeline .chartLine { grid-template-columns:minmax(8em,auto) minmax(20px,1fr) 4em; padding:2px; font-size:12px; }
+@media (min-width:761px) and (max-width:1070px) {
+  #kpis { grid-template-columns:60px minmax(0,1fr); gap:8px; }
+  .toneRing { padding:5px; }
+  .ringCenter { font-size:13px; }
+  button.toneRow { padding:6px 5px; gap:4px; font-size:12px; }
+}
 </style>
 </head>
 <body>
 <header class="siteHeader"><div class="shell masthead">
   <div class="identity"><span class="brandMark" aria-hidden="true"></span><h1>Анализ отзывов</h1></div>
+  <label class="globalSearch searchBox"><input id="reviewSearch" type="search" aria-label="Поиск по тексту отзывов" placeholder="Поиск по отзывам"></label>
   <div class="headerActions">
-    <details class="fileHelp"><summary>Формат файла</summary><p>Загрузите CSV или TSV в UTF-8 до 32 МБ. Укажите текст в столбце «отзыв». Добавьте столбец «товар» для сравнения и «дата» для динамики. Подойдут даты вида 07.12.2026 или 2026-12-07.</p></details>
+    <button id="themeSwitch" type="button" role="switch" aria-checked="false"><span aria-hidden="true"></span>Тёмная тема</button>
+    <details class="fileHelp" name="review-popup"><summary>Формат файла</summary><p>Загрузите CSV или TSV в UTF-8 до 32 МБ. Укажите текст в столбце «отзыв». Добавьте столбец «товар» для выбора товара и «дата» для динамики. Подойдут даты вида 07.12.2026 или 2026-12-07.</p></details>
     <label class="upload"><span aria-hidden="true">↑</span> Загрузить CSV<input id="upload" type="file" accept=".csv,.tsv,text/csv" multiple aria-label="Загрузить CSV"></label>
   </div>
 </div></header>
@@ -261,12 +343,11 @@ footer { margin: 14px 0; }
     <label>Товар или источник<select id="sellerProduct"><option value="">Все товары и источники</option></select></label>
     <label>Тема<select id="listTopic"><option value="">Все темы</option></select></label>
     <label>Тональность<select id="filter"><option value="">Любая</option><option value="0">Положительная</option><option value="1">Нейтральная</option><option value="2">Отрицательная</option><option value="none">Без текста</option></select></label>
-    <div class="dateField"><span>Период</span><details id="dateControl"><summary id="dateSummary">За всё время</summary>
+    <div class="dateField"><span>Период</span><details id="dateControl" name="review-popup"><summary id="dateSummary">За всё время</summary>
       <div class="datePopup"><label>С даты<input id="dateFrom" type="date"></label><label>По дату<input id="dateTo" type="date"></label><button id="resetDates">Сбросить даты</button></div>
     </details></div>
-    <label class="searchField">Поиск по тексту<span class="searchBox"><input id="reviewSearch" type="search" placeholder="Найти слова в отзывах"></span></label>
     <div id="activeFilters" class="filterExtras" hidden>
-      <label id="complaintControl" hidden><input id="complaintOnly" type="checkbox"> Только жалобы по теме</label>
+      <label id="topicAngleControl" hidden>Оценка темы <select id="topicAngle"><option value="mentions">Все упоминания</option><option value="complaints">Только жалобы</option><option value="praise">Только похвала</option></select></label>
       <button id="clearListPeriod" hidden></button>
       <button id="resetReviewFilters" class="link">Сбросить фильтры</button>
     </div>
@@ -274,12 +355,18 @@ footer { margin: 14px 0; }
   </section>
   <div class="workspace" id="workspace">
     <aside id="sellerPanel" class="analysisColumn" aria-labelledby="analysisTitle">
-      <div class="panelHeading"><h2 id="analysisTitle">Аналитика</h2></div>
-      <article class="surface sentimentCard"><h3>Тональность отзывов</h3><div id="kpis"></div></article>
+      <div class="panelHeading"><h2 id="analysisTitle">Аналитика</h2><button id="exportAnalytics" type="button" disabled title="Сводка по выбранным отзывам в CSV (UTF-8)">Скачать отчёт</button></div>
+      <article class="surface sentimentCard"><h3>Тональность отзывов</h3><div id="kpis"></div>
+        <button id="mixedFinding" type="button" hidden><span>Жалобы в положительных отзывах</span><strong></strong><span class="findingArrow" aria-hidden="true">→</span></button>
+      </article>
+      <article class="surface" id="customerTopics"><h3>О чём пишут покупатели</h3>
+        <div class="topicModes" role="group" aria-label="Показатель по темам">
+          <button data-metric="mentions" aria-pressed="true">Упоминания</button><button data-metric="complaints" aria-pressed="false">Жалобы</button><button data-metric="praise" aria-pressed="false">Похвала</button>
+        </div><div id="topicChart"></div>
+      </article>
       <details class="breakdown" id="breakdown" open>
-        <summary>Темы жалоб и динамика</summary>
-        <article class="surface"><h3>Темы жалоб</h3><div id="complaints"></div></article>
-        <article class="surface"><div class="row spread"><h3>Динамика негатива</h3>
+        <summary id="trendSummary">Количество отзывов</summary>
+        <article class="surface"><div class="row spread"><h3 id="trendTitle">Количество отзывов</h3>
           <select id="interval" aria-label="Группировка по времени"><option value="week">По неделям</option><option value="month">По месяцам</option></select></div>
           <div id="timeline"></div></article>
       </details>
@@ -293,10 +380,6 @@ footer { margin: 14px 0; }
       </div>
     </section>
   </div>
-  <details class="extraPanel" id="buyerPanel"><summary>Сравнение</summary><div class="extraBody">
-    <div class="row filters"><label>Ваш товар<select id="leftProduct"></select></label><label>Конкурент<select id="rightProduct"></select></label><label>Тема сравнения<select id="buyerTopic"><option value="">Общая тональность</option></select></label></div>
-    <details class="scoreHelp"><summary>Как считаются показатели</summary><p>Индекс тональности — среднее по текстам. Положительный отзыв даёт 100 баллов, нейтральный — 50, отрицательный — 0. Рейтинг покупателей — среднее только по звёздам из CSV, в том числе у записей без текста. Тема сравнения уточняет доли похвалы и жалоб. Индекс и рейтинг характеризуют товар целиком за выбранный период.</p></details><p id="buyerNote" class="hint"></p><div id="comparison" class="cards"></div>
-  </div></details>
   <details class="extraPanel" id="quality"><summary>Проверка модели</summary>
   <article><h2>Качество классификации</h2><p id="trainingDescription"></p><p class="hint">Macro-F1 уравновешивает вклад трёх классов. Метки в источниках основаны на звёздах и могут расходиться с настроением текста.</p>
   <div id="metrics" class="scroll"></div><p id="negativeRecall" class="hint" hidden></p>
@@ -447,18 +530,41 @@ const reviewFields = {
   id: ['id', 'идентификатор']
 };
 const topicRules = [
-  ['Размер и посадка', /^(размер|посадк|маломер|большемер|сидит|сидят|сел[аи]?|жмет|велик|тесн|подош)/u],
-  ['Ткань и материал', /^(ткан|материал|просвеч|колет|колюч|линя|катыш|мягк)/u],
+  ['Размер и посадка', /^(размер|посадк|маломер|большемер|сидит|сидят|сел[аи]?$|жмет|велик|тесн|подош)/u,'clothes'],
+  ['Ткань и материал', /^(ткан|материал|просвеч|колет|колюч|линя|катыш)/u,'clothes'],
   ['Цвет', /^(цвет|оттен)/u],
-  ['Пошив и сборка', /^(шов|шв[а-ы]|строчк|нитк|пошив|сборк|брак|разошл|оторв)/u],
+  ['Пошив и сборка', /^(шов|шв[ауыо]|строчк|нитк|пошив|разошл|оторв)/u,'clothes'],
+  ['Вкус', /^(вкус|притор|горчит|послевкус|химоз)/u,'protein'],
+  ['Питательные свойства', /^(питательн|белк|бжу|сытость)/u,'protein'],
+  ['Растворимость', /^(растворя|размешива|комоч|комкует)/u,'protein'],
   ['Доставка', /^(достав|курьер|опозд|привез|задерж)/u],
   ['Упаковка', /^(упаков|коробк|пакет|помят)/u],
   ['Цена', /^(цен[аеыу]|ценник|дешев|дорог|переплат)/u],
-  ['Батарея и зарядка', /^(заряд|батаре|аккумулятор|разряж)/u],
-  ['Работа устройства', /^(устройств|нагрев|греет|завис|перегрев|сломал)/u],
+  ['Батарея и зарядка', /^(заряд|батаре|аккумулятор|разряж)/u,'tech'],
+  ['Работа устройства', /^(устройств|нагрев|греет|завис|перегрев|сломал)/u,'tech'],
+  ['Сборка устройства', /^(сборк|люфт)/u,'tech'],
   ['Обслуживание', /^(персонал|вежлив|сотрудник|мастер|сервис|поддержк|нахам)/u],
   ['Срок выполнения', /^(срок|ожидани|вовремя|ждал|ждала)/u]
 ];
+const productDomains = [
+  ['clothes',/(?:^|[^а-яa-z])(?:одежд|обув|рубаш|плать|джинс|худи|футболк|толстовк|куртк|юбк|блуз|брюк|свитер|пальто|кроссовк|носк|clothing\b|shirts?\b|dresses\b|dress\b|jeans\b)/u],
+  ['tech',/(?:^|[^а-яa-z])(?:электроник|техник[ауие](?![а-я])|телефон|смартфон|ноутбук|наушник|планшет|монитор|пылесос|принтер|телевизор|электрочайник|фен[ауы]?(?![а-я])|electronics\b|headphones?\b|laptops?\b)/u],
+  ['protein',/(?:^|[^а-яa-z])(?:протеин|спортпит|спортивное питание|гейнер|protein\b|whey\b)/u]
+];
+const textDomains = [
+  ['clothes',/(?:^|[^а-яa-z])(?:ткань|ткани|тканью|маломер|большемер|швы|шов|рукав|пошив|катыш|fabric\b|seams?\b)/u],
+  ['tech',/(?:^|[^а-яa-z])(?:аккумулятор|батаре[йяю]|зарядк|перегрев|смартфон|наушник|battery\b)/u],
+  ['protein',/(?:^|[^а-яa-z])(?:протеин|шейкер|бжу|послевкус|приторн|белка(?![а-я])|protein\b|flavou?r\b)/u]
+];
+function productDomain(row) {
+  if (row.corpus === 'RuReviews') return 'clothes';
+  const descriptor = [row.category, row.product, row.text];
+  for (const [index,value] of descriptor.entries()) {
+    const matches = (index === 2 ? textDomains : productDomains).filter(([,pattern]) => pattern.test(normalized(value || '')));
+    if (matches.length === 1) return matches[0][0];
+  }
+  return '';
+}
 const topicLabels = ['Похвала', 'Упоминание', 'Жалоба', 'Смешанная оценка'];
 const topicPositive = /^(мягк|ровн|крепк|цел[аоы]|удоб|идеаль|приятн|стойк|подош)/u;
 const topicNegative = /^(маломер|большемер|жмет|тесн|велик|просвеч|колюч|колет|линя|катыш|разошл|оторв|помят|смят|порв|дорог|крив|слаб|разряж|перегрев|тонковат|затянул)/u;
@@ -540,13 +646,14 @@ function readReviews(input) {
   if (!reviews.length) throw Error('В файле нет текстов отзывов или оценок.');
   return reviews;
 }
-function labelTopics(text) {
+function labelTopics(text, family) {
+  const rules = topicRules.filter(([, , domain]) => !domain || domain === family);
   const found = new Map();
   const parts = normalized(text).split(/[.!?;\n]+|(?:,\s*|\s+)(?:но|зато|однако|а)(?:\s+|$)/u);
   for (const part of parts) {
     const words = tokens(part);
     const mentions = [];
-    for (const [name, pattern] of topicRules) {
+    for (const [name, pattern] of rules) {
       for (const [index, word] of words.entries()) if (pattern.test(word)) mentions.push({ name, index });
     }
     for (const { name } of mentions) if (!found.has(name)) found.set(name, { positive: false, negative: false });
@@ -572,33 +679,21 @@ function labelTopics(text) {
 }
 function analyzeReview(row) {
   const label = row.text ? predict(row.text) : null;
-  const tags = labelTopics(row.text);
+  const family = row.text ? productDomain(row) : '';
+  let tags = labelTopics(row.text,family);
+  if (!row.corpus && row.text) {
+    const byName = new Map(tags.map(tag => [tag.name,tag]));
+    for (const {name,matches} of reviewAspects(row.text,family)) {
+      const positive = matches.some(r => r[1] === '+'), negative = matches.some(r => r[1] === '-');
+      if (positive || negative || !byName.has(name)) byName.set(name,{name,tone: positive && negative ? 3 : negative ? 2 : positive ? 0 : 1});
+    }
+    tags = [...byName.values()];
+  }
   return { ...row, label, tags };
 }
 function productKey(row) {
   if (!row.product) return '';
   return JSON.stringify([row.category, row.product, row.seller].map(value => normalized(value || '')));
-}
-function comparisonStats(rows) {
-  const stats = { texts: 0, tones: [0, 0, 0], rated: 0, ratingTotal: 0, topics: new Map() };
-  for (const row of rows) {
-    if (row.rating != null) {
-      stats.rated++;
-      stats.ratingTotal += row.rating;
-    }
-    if (row.label == null) continue;
-    stats.texts++;
-    stats.tones[row.label]++;
-    for (const { name, tone } of row.tags) {
-      const counts = stats.topics.get(name) || { mentions: 0, praise: 0, complaints: 0 };
-      counts.mentions++;
-      if (tone === 0 || tone === 3) counts.praise++;
-      if (tone === 0 && row.text.length <= 135 && !counts.example) counts.example = row.text;
-      if (tone >= 2) counts.complaints++;
-      stats.topics.set(name, counts);
-    }
-  }
-  return stats;
 }
 
 const toneNames = ['Положительные', 'Нейтральные', 'Отрицательные'];
@@ -608,14 +703,69 @@ const monthName = new Intl.DateTimeFormat('ru-RU', { month: 'long', timeZone: 'U
 const reviewDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const oneDay = 86_400_000;
 const minTrendReviews = 10;
-const topicChecks = {
-  'Размер и посадка': 'Сверьте замеры товара с таблицей размеров в карточке.',
-  'Ткань и материал': 'Сверьте описание ткани с тем, что покупатели пишут о материале.',
-  'Цвет': 'Проверьте, совпадает ли оттенок на фото с товаром.',
-  'Пошив и сборка': 'Посмотрите, повторяется ли один дефект в нескольких отзывах.',
-  'Доставка': 'Уточните по отзывам, на каком этапе возникают претензии к доставке.',
-  'Упаковка': 'Проверьте, какие повреждения повторяются и как упакован товар.'
+let topicMetric = 'mentions', showAllTopics = false, currentDashboard, topicDashboard, sentimentDashboard;
+const trendModes = {
+  mentions: {field:'total', title:'Количество отзывов', label:'Все отзывы', color:'topicBar'},
+  complaints: {field:'negative', title:'Доля отрицательных отзывов', label:'Отрицательные', color:'segment2'},
+  praise: {field:'positive', title:'Доля положительных отзывов', label:'Положительные', color:'segment0'}
 };
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const motionDuration = 220;
+const motionEasing = 'cubic-bezier(.2,.7,.25,1)';
+const updateAnimations = new WeakMap();
+function animateUpdate(element,keyframes,options = {}) {
+  updateAnimations.get(element)?.cancel();
+  if (reducedMotion.matches) return;
+  const animation = element.animate(keyframes,{duration:motionDuration,easing:motionEasing,...options});
+  updateAnimations.set(element,animation);
+}
+reducedMotion.addEventListener('change', () => {
+  if (reducedMotion.matches) {
+    for (const animation of document.getAnimations()) animation.cancel();
+  }
+});
+
+function replaceChart(chart,content) {
+  function measures() {
+    const rows = new Map();
+    const top = chart.getBoundingClientRect().top;
+    for (const row of chart.querySelectorAll('[data-chart-key]')) {
+      const bar = row.querySelector('.chartTrack > span');
+      const rect = row.getBoundingClientRect();
+      if (!rect.height) continue;
+      rows.set(row.dataset.chartKey,{row,bar,y:rect.top-top,
+        width:bar.getBoundingClientRect().width,color:getComputedStyle(bar).backgroundColor,
+        background:getComputedStyle(row).backgroundColor});
+    }
+    return rows;
+  }
+  const previous = reducedMotion.matches ? null : measures();
+  chart.replaceChildren(content);
+  if (!previous) return;
+  for (const [key,current] of measures()) {
+    const before = previous.get(key);
+    if (!before) {
+      animateUpdate(current.row,[{opacity:.55},{opacity:1}]);
+      if (current.width) animateUpdate(current.bar,[{width:'0px'},{width:current.width+'px'}]);
+      continue;
+    }
+    const offset = before.y-current.y;
+    if (Math.abs(offset) > 1 || before.background !== current.background) {
+      animateUpdate(current.row,[{transform:'translateY('+offset+'px)',backgroundColor:before.background},
+        {transform:'none',backgroundColor:current.background}]);
+    }
+    if (Math.abs(before.width-current.width) > 1 || before.color !== current.color) {
+      animateUpdate(current.bar,[{width:before.width+'px',backgroundColor:before.color},
+        {width:current.width+'px',backgroundColor:current.color}]);
+    }
+  }
+}
+
+function tagHasMetric(tag, metric) {
+  if (metric === 'complaints') return tag.tone === 2 || tag.tone === 3;
+  if (metric === 'praise') return tag.tone === 0 || tag.tone === 3;
+  return true;
+}
 
 function sum(values) {
   return values.reduce((total, value) => total + value, 0);
@@ -651,7 +801,7 @@ function share(value, total) {
   return total ? countFormat.format(Math.round(value / total * 1000) / 10) + ' %' : '—';
 }
 
-function dashboardData(rows, interval, topic = '') {
+function dashboardData(rows, interval) {
   const topics = new Map(), buckets = new Map();
   const tones = [0, 0, 0];
   let texts = 0, negative = 0, dated = 0, first = '', last = '';
@@ -661,15 +811,23 @@ function dashboardData(rows, interval, topic = '') {
     tones[row.label]++;
     if (row.label === 2) negative++;
     for (const tag of row.tags) {
-      if (tag.tone >= 2 && (!topic || topic === tag.name)) topics.set(tag.name, (topics.get(tag.name) || 0) + 1);
+      const totals = topics.get(tag.name) || {name:tag.name, mentions:0, praise:0, complaints:0, inPositive:0};
+      totals.mentions++;
+      if (tagHasMetric(tag,'praise')) totals.praise++;
+      if (tagHasMetric(tag,'complaints')) {
+        totals.complaints++;
+        if (row.label === 0) totals.inPositive++;
+      }
+      topics.set(tag.name,totals);
     }
     if (!row.date) continue;
     dated++;
     if (!first || row.date < first) first = row.date;
     if (!last || row.date > last) last = row.date;
     const start = bucketStart(row.date, interval);
-    const bucket = buckets.get(start) || { total: 0, negative: 0 };
+    const bucket = buckets.get(start) || { total: 0, positive: 0, negative: 0 };
     bucket.total++;
+    if (row.label === 0) bucket.positive++;
     if (row.label === 2) bucket.negative++;
     buckets.set(start, bucket);
   }
@@ -681,7 +839,7 @@ function dashboardData(rows, interval, topic = '') {
       periods.push({
         from: isoDate(cursor),
         to: isoDate(moveBucket(cursor, interval, 1) - oneDay),
-        ...(buckets.get(cursor) || { total: 0, negative: 0 })
+        ...(buckets.get(cursor) || { total: 0, positive: 0, negative: 0 })
       });
     }
     periods.reverse();
@@ -690,11 +848,11 @@ function dashboardData(rows, interval, topic = '') {
   const recent = completed.at(-1), previous = completed.at(-2);
   let change = null;
   if (recent?.total >= minTrendReviews && previous?.total >= minTrendReviews) {
-    change = { recent, previous, delta: (recent.negative / recent.total - previous.negative / previous.total) * 100 };
+    change = { recent, previous };
   }
   return {
     texts, negative, tones, dated, first, last, periods, change,
-    issues: [...topics].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ru')).slice(0, 5)
+    topics: [...topics.values()].sort((a,b) => b.mentions-a.mentions || a.name.localeCompare(b.name,'ru'))
   };
 }
 
@@ -702,122 +860,324 @@ function stackedChart(counts, scale, colors = ['segment0', 'segment1', 'segment2
   const track = node('span', '', 'chartTrack');
   track.setAttribute('aria-hidden', 'true');
   counts.forEach((value, i) => {
-    if (!value || !scale) return;
     const bar = node('span', '', colors[i]);
-    bar.style.width = 100 * value / scale + '%';
+    bar.style.width = (scale ? 100 * value / scale : 0) + '%';
     track.append(bar);
   });
   return track;
 }
 function renderSentiment(dash) {
-  const ring = node('div', '', 'toneRing');
-  if (dash.texts) {
-    const positive = 100 * dash.tones[0] / dash.texts;
-    const neutral = 100 * (dash.tones[0] + dash.tones[1]) / dash.texts;
-    ring.style.background = 'conic-gradient(var(--positive) 0 ' + positive + '%, var(--neutral) ' +
-      positive + '% ' + neutral + '%, var(--negative) ' + neutral + '% 100%)';
+  const panel = el('kpis');
+  if (!panel.firstElementChild) {
+    const distribution = node('div','','toneRing');
+    distribution.setAttribute('role','img');
+    distribution.append(node('span','','ringArcs'),node('strong','','ringCenter'));
+    const legend = node('div','','toneList');
+    toneNames.forEach((name,i) => {
+      const button = node('button','','toneRow');
+      button.append(node('span',name),node('strong'));
+      button.onclick = () => {
+        el('filter').value = el('filter').value === String(i) ? '' : String(i);
+        render();
+        button.focus({preventScroll:true});
+      };
+      legend.append(button);
+    });
+    panel.append(distribution,legend);
   }
-  const center = node('div', '', 'ringCenter');
-  center.append(node('strong', countFormat.format(dash.texts)), node('span', 'с текстом'));
-  ring.append(center);
-  const legend = node('div', '', 'toneList');
-  toneNames.forEach((name, i) => {
-    const line = node('button', '', 'toneRow');
+  const ring = panel.firstElementChild;
+  const filter = el('filter').value;
+  const all = filter === '';
+  const count = all ? dash.total : filter === 'none' ? dash.total - dash.texts : dash.tones[Number(filter)];
+  const label = all ? 'Все отзывы' : filter === 'none' ? 'Без текста' : toneNames[Number(filter)];
+  const fraction = share(count,dash.total);
+  ring.title = all ? label + ' — ' + countFormat.format(count)
+    : label + ' — ' + countFormat.format(count) + ' из ' + countFormat.format(dash.total) + ' (' + fraction + ')';
+  ring.setAttribute('aria-label',ring.title);
+  ring.querySelector('.ringCenter').textContent = all ? countFormat.format(count) : fraction;
+  const arcs = ring.firstElementChild;
+  const colors = ['var(--positive)','var(--neutral)','var(--negative)','var(--muted)'];
+  const percent = n => dash.total ? 100*n/dash.total : 0;
+  let end = 0;
+  const stops = [];
+  if (all) {
+    dash.tones.forEach((value,i) => {
+      const start = end;
+      end += percent(value);
+      stops.push(colors[i] + ' ' + start + '% ' + end + '%');
+    });
+  } else {
+    end = percent(count);
+    stops.push(colors[filter === 'none' ? 3 : Number(filter)] + ' 0% ' + end + '%');
+  }
+  stops.push('transparent ' + end + '% 100%');
+  const gradient = 'conic-gradient(' + stops.join(',') + ')';
+  if (arcs.dataset.gradient !== gradient || ring.dataset.tone !== filter) {
+    arcs.style.backgroundImage = gradient;
+    arcs.dataset.gradient = gradient;
+    ring.dataset.tone = filter;
+    animateUpdate(arcs,[{'--arc-reveal':'0%'},{'--arc-reveal':end+'%'}],{duration:540});
+  }
+  [...panel.lastElementChild.children].forEach((line,i) => {
     const active = el('filter').value === String(i);
-    line.setAttribute('aria-pressed', String(active));
+    line.setAttribute('aria-pressed',String(active));
     line.disabled = !dash.tones[i] && !active;
-    line.setAttribute('aria-label', name + '. ' + countFormat.format(dash.tones[i]) + ' из ' + countFormat.format(dash.texts));
-    line.onclick = () => {
-      el('filter').value = active ? '' : String(i);
-      render();
-      el('filter').focus({ preventScroll: true });
-    };
-    line.append(node('i', '', 'swatch segment' + i), node('span', name),
-      node('strong', share(dash.tones[i], dash.texts)));
-    legend.append(line);
+    line.setAttribute('aria-label',toneNames[i]+'. '+countFormat.format(dash.tones[i])+' из '+countFormat.format(dash.total));
+    line.lastElementChild.textContent = share(dash.tones[i],dash.total);
   });
-  el('kpis').replaceChildren(ring, legend);
 }
-function trendFinding(dash, interval) {
-  if (!dash.change) return 'Для сравнения нужны два полных соседних периода минимум с 10 текстовыми отзывами в каждом.';
-  const { recent, previous, delta } = dash.change;
-  const rounded = Math.round(Math.abs(delta) * 10) / 10;
-  const direction = !rounded ? 'почти не изменилась' :
-    (delta > 0 ? 'выросла' : 'снизилась') + ' на ' + countFormat.format(rounded) + ' п. п.';
-  return 'Доля негатива ' + direction + ' (' + periodName(previous, interval, true) + ' — ' +
-    share(previous.negative, previous.total) + ', ' + periodName(recent, interval, true) + ' — ' +
-    share(recent.negative, recent.total) + ').';
+function trendFinding(dash, mode) {
+  if (!dash.change || mode.field === 'total') return '';
+  const { recent, previous } = dash.change;
+  const delta = Math.round((recent[mode.field]/recent.total - previous[mode.field]/previous.total)*1000)/10;
+  if (!delta) return 'Без изменения за два полных периода.';
+  return (delta > 0 ? 'Рост на ' : 'Снижение на ') + countFormat.format(Math.abs(delta)) + ' п. п. за два полных периода.';
 }
 function renderTimeline(dash, interval) {
-  const target = el('timeline');
+  const target = el('timeline'), mode = trendModes[topicMetric];
+  el('trendTitle').textContent = el('trendSummary').textContent = mode.title;
   el('interval').hidden = !dash.periods.length;
   if (!dash.periods.length) {
-    target.replaceChildren(node('p', dash.texts
-      ? 'У выбранных отзывов нет дат. Для графика нужен столбец «дата» в CSV.'
-      : 'График появится, когда в выборке будут отзывы с текстом и датой.', 'emptyChart'));
+    target.replaceChildren(node('p',dash.texts ? 'Нет отзывов с датой.' : 'Нет данных.','emptyChart'));
     return;
   }
   const wrap = node('div');
-  wrap.append(node('p', trendFinding(dash, interval), 'trendFinding'));
-  const undated = dash.texts - dash.dated;
-  const firstYear = dash.periods[0].from.slice(0, 4), lastYear = dash.periods.at(-1).to.slice(0, 4);
-  const spansYears = firstYear !== lastYear;
-  wrap.append(node('p', 'Доля отрицательных за период. Нажмите на период, чтобы увидеть его отзывы.' +
-    (undated ? ' Отзывов без даты: ' + countFormat.format(undated) + '.' : '') +
-    (spansYears ? '' : ' ' + firstYear + ' год.'), 'hint trendExplain'));
+  const finding = trendFinding(dash,mode);
+  if (finding) wrap.append(node('p',finding,'trendFinding'));
+  const volume = mode.field === 'total';
+  const maxTotal = Math.max(...dash.periods.map(p => p.total));
+  let previousGroup = '';
   for (const period of dash.periods) {
-    const caption = periodName(period, interval, spansYears);
-    const value = share(period.negative, period.total);
+    const first = new Date(period.from), last = new Date(period.to);
+    const group = interval === 'week' ? monthName.format(first) + ' ' + first.getUTCFullYear() : String(first.getUTCFullYear());
+    if (group !== previousGroup) {
+      wrap.append(node('p',group,'timelineGroup'));
+      previousGroup = group;
+    }
+    const caption = interval === 'week' && period.from.slice(0,7) === period.to.slice(0,7)
+      ? first.getUTCDate() + '–' + last.getUTCDate() : periodName(period,interval);
+    const count = period[mode.field];
+    const value = volume ? countFormat.format(count) : share(count,period.total);
     const line = node('button', '', 'chartLine');
+    line.dataset.chartKey = interval + period.from;
     line.disabled = !period.total;
     line.onclick = () => {
       listPeriod = { ...period, interval };
       render();
       el('clearListPeriod').focus({ preventScroll: true });
     };
-    line.setAttribute('aria-label', caption + '. Негативных ' + period.negative + ' из ' + period.total);
-    line.append(node('span', caption), stackedChart([period.negative], period.total, ['segment2']),
-      node('span', value + ' · ' + period.negative + '/' + period.total, 'chartValue'));
+    const detail = periodName(period,interval,true) + '. ' + mode.label + ' — ' + count + (volume ? '' : ' из ' + period.total);
+    line.title = detail;
+    line.setAttribute('aria-label',detail);
+    line.append(node('span',caption), stackedChart([count],volume ? maxTotal : period.total,[mode.color]),
+      node('span',value,'chartValue'));
     wrap.append(line);
   }
-  target.replaceChildren(wrap);
+  replaceChart(target,wrap);
 }
-function renderComplaints(dash) {
-  const target = el('complaints');
-  if (!dash.issues.length) {
-    target.replaceChildren(node('p', dash.texts
-      ? 'В выбранных отзывах жалоб по известным темам не найдено.'
-      : 'Для определения тем нужны отзывы с текстом.', 'emptyChart'));
+function renderTopics(dash) {
+  if (!dash) return;
+  for (const button of document.querySelectorAll('.topicModes button'))
+    button.setAttribute('aria-pressed',String(button.dataset.metric === topicMetric));
+  const chart = el('topicChart');
+  const topics = dash.topics.filter(t => t[topicMetric]).sort((a,b) => b[topicMetric]-a[topicMetric]);
+  if (!topics.length) {
+    chart.replaceChildren(node('p',dash.texts ? 'Совпадений нет.' : 'Нет отзывов с текстом.','emptyChart'));
     return;
   }
-  const list = node('div', '', 'issueList');
-  const lead = node('p', 'Доля от всех текстов в выборке. В одном отзыве может быть несколько жалоб.', 'hint trendExplain');
-  for (const [topic, count] of dash.issues) {
-    const line = node('button', '', 'issueLine');
-    line.onclick = () => {
-      selectTopic(topic, true);
-      el('complaintOnly').focus({ preventScroll: true });
+  const content = document.createDocumentFragment();
+  for (const t of showAllTopics ? topics : topics.slice(0,5)) {
+    const count = t[topicMetric];
+    const button = node('button','','issueLine');
+    const active = el('listTopic').value === t.name && el('topicAngle').value === topicMetric;
+    button.setAttribute('aria-pressed',String(active));
+    button.dataset.chartKey = t.name;
+    button.onclick = () => {
+      selectTopic(active ? '' : t.name,active ? 'mentions' : topicMetric);
+      [...chart.querySelectorAll('.issueLine')].find(line => line.dataset.chartKey === t.name)?.focus({preventScroll:true});
     };
-    line.setAttribute('aria-label', topic + '. ' + count + ' из ' + dash.texts + ' текстовых отзывов');
-    line.append(node('span', topic), node('span', countFormat.format(count) + ' · ' + share(count, dash.texts), 'chartValue'),
-      stackedChart([count], dash.texts, ['issueFill']));
-    list.append(line);
+    button.append(node('span',t.name),node('span',countFormat.format(count)+' · '+share(count,dash.texts),'chartValue'),
+      stackedChart([count],dash.texts,[topicMetric === 'praise' ? 'segment0' : topicMetric === 'complaints' ? 'segment2' : 'topicBar']));
+    content.append(button);
   }
-  const firstTopic = dash.issues[0][0];
-  const check = topicChecks[firstTopic];
-  target.replaceChildren(lead, list);
-  if (check) target.append(node('p', check, 'checkNote'));
+  if (topics.length > 5) {
+    const more = node('button',showAllTopics ? 'Свернуть список' : 'Все темы ('+topics.length+')','link');
+    more.onclick = () => {showAllTopics = !showAllTopics; renderTopics(dash); chart.lastElementChild.focus();};
+    content.append(more);
+  }
+  replaceChart(chart,content);
 }
-function renderDashboard(rows, topic) {
+function mixedFinding(dash) {
+  const selected = el('listTopic').value;
+  let best;
+  for (const topic of dash.topics) {
+    if (selected && topic.name !== selected) continue;
+    if (topic.inPositive >= 2 && (!best || topic.inPositive > best.inPositive)) best = topic;
+  }
+  return best;
+}
+function renderMixedFinding(dash) {
+  const button = el('mixedFinding');
+  const topic = mixedFinding(dash);
+  button.hidden = !topic || Boolean(el('listTopic').value);
+  if (button.hidden) return;
+  const count = countFormat.format(topic.inPositive);
+  button.querySelector('strong').textContent = topic.name + ' · ' + count;
+  button.title = 'Открыть положительные отзывы с жалобой на тему «' + topic.name + '» (' + count + ')';
+  button.setAttribute('aria-label',button.title);
+  button.onclick = () => {
+    topicMetric = 'complaints';
+    el('filter').value = '0';
+    selectTopic(topic.name,'complaints');
+    el('results').focus({preventScroll:true});
+  };
+}
+function renderDashboard(rows,baseRows,topicRows) {
   const interval = el('interval').value;
-  const dash = dashboardData(rows, interval, topic);
-  renderSentiment(dash);
-  renderTimeline(dash, interval);
-  renderComplaints(dash);
+  currentDashboard = dashboardData(rows,interval);
+  topicDashboard = baseRows === rows ? currentDashboard : dashboardData(baseRows,interval);
+  if (topicRows === rows) {
+    sentimentDashboard = currentDashboard;
+  } else {
+    const tones = [0,0,0];
+    for (const row of topicRows) if (row.label != null) tones[row.label]++;
+    sentimentDashboard = {tones,texts:sum(tones)};
+  }
+  sentimentDashboard.total = topicRows.length;
+  renderSentiment(sentimentDashboard);
+  renderMixedFinding(currentDashboard);
+  renderTopics(topicDashboard);
+  renderTimeline(currentDashboard,interval);
+}
+
+/* Patterns describe concrete observations. A review contributes once to each reason. */
+const aspectList = [
+  ['Размер и посадка', 'clothes', /размер|посадк|сидит|маломер|большемер|мешком|\bfit\b|\bsize\b|sizing/i, [
+    ['Посадка теснее ожидаемой', '-', /маломер|жмет|жмут|слишком тесн|too tight|runs small|too small/i],
+    ['Посадка свободнее ожидаемой', '-', /большемер|висит мешком|слишком широк|too loose|runs large|too big/i],
+    ['Размер подошёл', '+', /размер подошел|размер соответствует|идет в размер|сидит идеально|true to size|fits well|fits perfectly/i]]],
+  ['Ткань и материал', 'clothes', /ткан|материал|катыш|просвеч|колется|fabric|material|\bsheer|itchy/i, [
+    ['Ткань просвечивает', '-', /просвечива|слишком прозрачн|too sheer|see.through/i],
+    ['Ткань колется', '-', /колется|колюч(?:ая|ий) (?:ткань|материал)|scratchy|itchy/i],
+    ['Появляются катышки', '-', /(?:появил|пошл|образовал)[а-я ]{0,14}катыш|скаталась|pills after|started pilling/i],
+    ['Материал мягкий или приятный к телу', '+', /мягк[а-я]* (?:ткань|материал)|(?:ткань|материал) (?:очень )?(?:мягк|приятн)|приятн[а-я]* к телу|soft (?:fabric|material)|fabric is soft/i],
+    ['Ткань не просвечивает', '+', /не просвечива|not see.through/i]]],
+  ['Цвет', 'clothes', /цвет|оттен|colou?r/i, [
+    ['Оттенок отличается от ожиданий', '-', /цвет (?:немного )?отличается|цвет не соответствует|wrong colou?r/i],
+    ['Покупателям нравится оттенок', '+', /(?:приятный|красивый) цвет|цвет (?:приятный|красивый)|beautiful colou?r|love the colou?r/i]]],
+  ['Пошив и сборка', 'clothes', /пошив|шв[ауыо]|шов|нитк|строчк|stitch|seam/i, [
+    ['Торчат нитки или расходятся швы', '-', /торчат нитки|нитки торчат|разош[ео]лся шов|loose threads|seam came apart/i],
+    ['Швы ровные', '+', /швы (?:ровные|аккуратные)|ровные швы|well stitched/i]]],
+  ['Вкус', 'protein', /вкус|притор|горчит|послевкус|химоз|сладк|taste|flavou?r/i, [
+    ['Не понравился вкус', '-', /(?:на вкус|вкус)\s*[-–—,:]?\s*(?:полное |просто |очень )?(?:говно|отстой|ужас|отврат|невкус|так себе|не очень)|(?:отвратительн|ужасн|мерзк|противн)[а-я]* вкус|вкус (?:мне )?не понравился|невкусн|tastes awful/i],
+    ['Слишком сладко', '-', /приторн|(?:слишком|чересчур) сладк|too sweet/i],
+    ['Остаётся горький или искусственный привкус', '-', /горчит|химозн|химическ[а-я]* (?:при)?вкус|(?:при)?вкус химии|bitter aftertaste/i],
+    ['Вкус понравился', '+', /приятн[а-я]* (?:на )?вкус|вкус (?:мне )?(?:приятн|понравил|отличн)|вкусн(?:ый|ая|ое|о)(?![а-я])|tastes good/i]]],
+  ['Питательные свойства', 'protein', /состав|белк|бжу|питательн|насыщ|сытост|protein content/i, [
+    ['Хвалят содержание белка', '+', /много белка|высокое содержание белка|хорош[а-я]* (?:бжу|содержание белка)|high protein content/i],
+    ['Хвалят состав или питательные свойства', '+', /(?:отличн|хорош|крут)[а-я]* (?:питательные свойства|состав)|(?:состав|питательные свойства) (?:отличн|хорош|крут)/i],
+    ['Отмечают чувство сытости', '+', /сытость надолго|надолго насыщает|хорошо насыщает/i],
+    ['Недовольны количеством белка', '-', /мало белка|низкое содержание белка/i]]],
+  ['Растворимость', 'protein', /растворя|размешива|комк|комоч|комку|пенится|смешива|dissolv/i, [
+    ['Остаются комки', '-', /(?:остаются|образуются|есть) (?:комки|комочки)|комкуется|сбивается в ком/i],
+    ['Смесь плохо растворяется', '-', /плохо (?:растворяется|размешивается)|не растворяется/i],
+    ['Смесь легко размешивается', '+', /(?:легко|хорошо) (?:растворяется|размешивается)|(?:растворяется|размешивается) (?:легко|хорошо)|без ком(?:ков|очков)|dissolves well/i]]],
+  ['Упаковка', 'all', /упаков|упакован|пакет|банка|крышк|package|packaging/i, [
+    ['Упаковка повреждена', '-', /(?:порван|рван|вскрыт|поврежден|помят)[а-я]* (?:пакет|упаковк|банк)|(?:пакет|упаковка|банка) (?:пришла )?(?:порван|рван|поврежден|помят)/i],
+    ['Упаковку трудно закрывать', '-', /(?:пакет|крышка|упаковка) (?:плохо|не) закрывается|неудобн[а-я]* упаковк/i],
+    ['Упаковку считают удачной', '+', /(?:удобн|отличн|крут|хорош|надежн|цел)[а-я]* упаковк|упаковка (?:удобн|отличн|хорош|цел|крут)|хорошо упакован/i]]],
+  ['Цена', 'all', /цен[аеыу]|дорого|price|expensive/i, [
+    ['Цена кажется высокой', '-', /дороговато|слишком дорого|цена завышена|overpriced|too expensive/i],
+    ['Покупатели довольны ценой', '+', /стоит своих денег|хорошая цена|great price|worth the price/i]]]
+];
+function hasEvidence(text, pattern) {
+  return Array.from(text.matchAll(new RegExp(pattern.source, 'giu'))).some(m =>
+    !/(?:^|[^а-яa-z])(?:не|нет|без|not|never|no)(?:\s+(?:очень|очевидно|very|really))?\s*$/iu.test(text.slice(0, m.index)) &&
+    !(m.index > 0 && /[а-яa-z]/i.test(text[m.index - 1])));
+}
+function reviewAspects(text, family) {
+  const normalized = text.toLowerCase().replaceAll('ё', 'е');
+  const found = [];
+  for (const [name, domain, mention, reasons] of aspectList) {
+    if (domain !== "all" && domain !== family) continue;
+    const matches = reasons.filter(r => hasEvidence(normalized, r[2]));
+    if (matches.length || mention.test(normalized)) found.push({name, matches});
+  }
+  return found;
+}
+
+function analyticsCsv(dash, total) {
+  const values = [['Раздел','Показатель','Значение','Количество','База для доли','Доля, %']];
+  const info = (section,metric,value) => values.push([section,metric,value,'','','']);
+  const measure = (section,metric,count,base,detail='') => {
+    const percent = base ? (Math.round(count/base*1000)/10).toLocaleString('ru-RU',{useGrouping:false}) : '';
+    values.push([section,metric,detail,count,base,percent]);
+  };
+  const selectedLabel = id => el(id).selectedOptions[0]?.textContent || '';
+  info('Фильтры','Товар или источник',selectedLabel('sellerProduct'));
+  info('Фильтры','Тема',selectedLabel('listTopic'));
+  if (el('listTopic').value) info('Фильтры','Оценка темы',selectedLabel('topicAngle'));
+  info('Фильтры','Тональность',selectedLabel('filter'));
+  info('Фильтры','Период',el('dateSummary').textContent);
+  if (listPeriod) info('Фильтры','Период на графике',periodName(listPeriod,listPeriod.interval,true));
+  if (el('reviewSearch').value) info('Фильтры','Поиск по тексту',el('reviewSearch').value);
+  info('Сводка','Всего записей',total);
+  info('Сводка','С текстом',dash.texts);
+  info('Сводка','Без текста',total-dash.texts);
+  info('Сводка','Тексты без даты',dash.texts-dash.dated);
+  toneNames.forEach((name,i)=>measure('Тональность',name,dash.tones[i],total));
+  if (sentimentDashboard !== dash) toneNames.forEach((name,i) =>
+    measure('Тональность на диаграмме (до фильтра по тональности)',name,sentimentDashboard.tones[i],sentimentDashboard.total));
+  const findingTopic = mixedFinding(dash);
+  if (findingTopic) measure('Жалобы в положительных отзывах',findingTopic.name,findingTopic.inPositive,dash.tones[0],'Среди положительных отзывов');
+  function writeTopics(section,data) {
+    for (const t of data.topics) {
+      for (const [field,label] of [['mentions','Упоминания'],['complaints','Жалобы'],['praise','Похвала']])
+        measure(section,t.name,t[field],data.texts,label);
+    }
+  }
+  writeTopics('Темы',dash);
+  if (topicDashboard !== dash) writeTopics('Темы на диаграмме (до фильтра по теме)',topicDashboard);
+  info('Динамика','Группировка',selectedLabel('interval'));
+  const mode = trendModes[topicMetric];
+  info('Динамика','Показатель',mode.title);
+  const finding = dash.dated ? trendFinding(dash,mode) : 'Нет отзывов с датой.';
+  if (finding) info('Динамика','Вывод',finding);
+  for (const period of dash.periods) {
+    const caption = periodName(period,el('interval').value,true);
+    if (mode.field === 'total') values.push(['Динамика',mode.label,caption,period.total,'','']);
+    else measure('Динамика',mode.label,period[mode.field],period.total,caption);
+  }
+  function cell(value) {
+    let text = String(value);
+    if (/^\s*[=+@-]/u.test(text)) text = "'" + text;
+    return '"' + text.replaceAll('"','""') + '"';
+  }
+  return '\uFEFF' + values.map(row=>row.map(cell).join(';')).join('\r\n') + '\r\n';
+}
+function downloadAnalytics() {
+  if (!matchingRows.length || !currentDashboard) return;
+  const file = new Blob([analyticsCsv(currentDashboard,matchingRows.length)],{type:'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a');
+  a.href = url;
+  const today = new Date();
+  const day = [today.getFullYear(),today.getMonth()+1,today.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
+  a.download = 'Аналитика отзывов '+day+'.csv';
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
 
 const bundledCorpus = null;
 const el = id => document.getElementById(id);
+applyTheme();
+el('themeSwitch').onclick = () => {
+  chosenTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  applyTheme();
+  try { localStorage.setItem('review-display-theme',chosenTheme); } catch {}
+};
 function node(tag, value, className) {
   const element = document.createElement(tag);
   element.textContent = value;
@@ -927,156 +1287,58 @@ function refreshOptions() {
   const products = [...groups].map(([key, row]) =>
     [key, [row.product, row.seller, row.category].filter(Boolean).join(' · ')]);
   products.sort((a, b) => a[1].localeCompare(b[1], 'ru'));
-  const themes = new Set(historyRows.flatMap(row => row.tags.map(tag => tag.name)));
-  const topics = topicRules.filter(([topic]) => themes.has(topic)).map(([topic]) => [topic, topic]);
   setOptions(el('sellerProduct'), products, 'Все товары и источники');
+}
+function refreshTopicOptions() {
+  const product = el('sellerProduct').value;
+  const themes = new Set();
+  for (const row of historyRows) {
+    if (product && productKey(row) !== product) continue;
+    for (const tag of row.tags) themes.add(tag.name);
+  }
+  const topics = [...themes].sort((a,b) => a.localeCompare(b,'ru')).map(name => [name,name]);
   setOptions(el('listTopic'), topics, 'Все темы');
-  setOptions(el('buyerTopic'), topics, 'Общая тональность');
-  setOptions(el('leftProduct'), products, '');
-  const left = el('leftProduct').value;
-  const priorRight = el('rightProduct').value;
-  const leftCategory = groups.get(left)?.category;
-  const rightChoices = products.filter(([key]) => key !== left);
-  const sameCategory = rightChoices.find(([key]) => leftCategory && normalized(groups.get(key).category || '') === normalized(leftCategory));
-  const fallbackRight = sameCategory?.[0] ?? rightChoices[0]?.[0];
-  const right = rightChoices.some(([key]) => key === priorRight) ? priorRight : fallbackRight;
-  setOptions(el('rightProduct'), rightChoices, '', right);
-  el('leftProduct').disabled = products.length < 2;
-  el('rightProduct').disabled = products.length < 2;
+  el('listTopic').disabled = !topics.length;
 }
-function inRange(row) {
-  const from = el('dateFrom').value, to = el('dateTo').value;
-  return (!from && !to) || Boolean(row.date && (!from || row.date >= from) && (!to || row.date <= to));
-}
-function buyerRows(key) {
-  return historyRows.filter(row => inRange(row) && productKey(row) === key);
-}
-function selectTopic(topic, complaints = false) {
+function selectTopic(topic, angle = 'mentions') {
   el('listTopic').value = topic;
-  el('complaintOnly').checked = complaints;
+  el('topicAngle').value = angle;
   render();
 }
-function comparisonInsight(current, other, field, topic, comparable) {
-  if (!current.texts || !other.texts) return { message: 'Для сопоставления нужны текстовые отзывы об обоих товарах за выбранный период.' };
-  if (!comparable) return { message: 'Товары относятся к разным категориям. Выберите сопоставимый товар для тематического вывода.' };
-  const candidates = [];
-  for (const [name, counts] of current.topics) {
-    if (topic && topic !== name) continue;
-    const peer = other.topics.get(name);
-    if (!peer || !counts[field]) continue;
-    const gap = counts[field] / current.texts - peer[field] / other.texts;
-    if (gap > 0) candidates.push({name, count: counts[field], peerCount: peer[field], gap, example: counts.example});
-  }
-  candidates.sort((a,b) => b.gap - a.gap || b.count - a.count);
-  const best = candidates[0];
-  const complaint = field === 'complaints';
-  if (!best) return { message: complaint ? 'Среди тем, упомянутых у обоих товаров, нет темы с большей долей жалоб на ваш товар.' :
-    'Среди тем, упомянутых у обоих товаров, нет темы с большей долей похвалы у конкурента.' };
-  const evidence = share(best.count, current.texts) + ' (' + best.count + ' из ' + countFormat.format(current.texts) + '), ' +
-    (complaint ? 'у конкурента' : 'у вашего товара') + ' — ' + share(best.peerCount, other.texts) + ' (' + best.peerCount + ' из ' + countFormat.format(other.texts) + ').';
-  const message = complaint ? 'По теме «' + best.name + '» доля жалоб на ваш товар — ' + evidence + ' ' +
-    (topicChecks[best.name] || 'Посмотрите, какие замечания по этой теме повторяются.') :
-    'По теме «' + best.name + '» доля похвалы у конкурента — ' + evidence + (best.example ? ' Покупатель пишет «' + best.example + '»' : '');
-  return { message, complaint };
-}
-function addInsight(card, label, { message, complaint }, index) {
-  const button = node('button', label, 'insightButton');
-  const note = node('p', message, 'insightNote');
-  if (complaint) note.classList.add('isComplaint');
-  note.id = 'insight-' + index;
-  button.setAttribute('aria-controls', note.id);
-  let hovered = false, focused = false, pinned = false, dismissed = false;
-  function update() {
-    note.hidden = dismissed || !(hovered || focused || pinned);
-    button.setAttribute('aria-expanded', String(!note.hidden));
-  }
-  card.onpointerenter = e => { if (e.pointerType === 'mouse') { hovered = true; dismissed = false; update(); } };
-  card.onpointerleave = () => { hovered = false; update(); };
-  card.onfocusin = () => { focused = true; dismissed = false; update(); };
-  card.onfocusout = e => { if (!card.contains(e.relatedTarget)) { focused = pinned = false; update(); } };
-  button.onclick = () => { pinned = !pinned; dismissed = !pinned; update(); };
-  card.onkeydown = e => { if (e.key === 'Escape') { dismissed = true; pinned = false; update(); } };
-  update();
-  card.append(button, note);
-}
-function renderBuyer() {
-  const left = el('leftProduct').value, right = el('rightProduct').value;
-  const topic = el('buyerTopic').value;
-  const container = el('comparison');
-  if (!left || !right) {
-    el('buyerNote').textContent = 'Для сравнения загрузите отзывы о двух товарах. Укажите их названия в столбце «товар» или загрузите отдельный CSV для каждого.';
-    container.replaceChildren();
-    return;
-  }
-  const keys = [left, right];
-  const categories = keys.map(key => normalized(groups.get(key).category || ''));
-  const comparable = !categories.every(Boolean) || categories[0] === categories[1];
-  el('buyerNote').textContent = (comparable ? '' : 'У товаров разные категории. ') +
-    (topic ? 'Доли рассчитаны от всех текстов за период. Смешанный отзыв может содержать и похвалу, и жалобу по одной теме.' : 'Доли рассчитаны от всех отзывов с текстом за выбранный период.');
-  const summaries = keys.map(key => comparisonStats(buyerRows(key)));
-  container.replaceChildren(...keys.map((key, index) => {
-    const stats = summaries[index];
-    const { product, seller } = groups.get(key);
-    const card = node('article', '', 'card');
-    card.append(node('span', index ? 'Конкурент' : 'Ваш товар', 'roleTag'), node('h3', product));
-    if (seller) card.append(node('span', seller, 'hint'));
-    const aspect = stats.topics.get(topic);
-    const positive = topic ? aspect?.praise || 0 : stats.tones[0];
-    const negative = topic ? aspect?.complaints || 0 : stats.tones[2];
-    const sentiment = stats.texts ? Math.round((100 * stats.tones[0] + 50 * stats.tones[1]) / stats.texts) + ' / 100' : 'Нет текстов';
-    const rating = stats.rated ? (stats.ratingTotal / stats.rated).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' / 5' : 'Нет оценок';
-    const metrics = node('dl', '', 'comparisonMetrics');
-    for (const [label, value, detail, marker] of [
-      ['Индекс тональности', sentiment, 'Текстов: ' + countFormat.format(stats.texts)],
-      ['Рейтинг покупателей', rating, 'Оценок в CSV: ' + countFormat.format(stats.rated)],
-      [topic ? 'Хвалят по теме' : 'Положительные', share(positive, stats.texts), positive + ' из ' + countFormat.format(stats.texts), positive ? 'hasTone c0' : ''],
-      [topic ? 'Жалуются по теме' : 'Отрицательные', share(negative, stats.texts), negative + ' из ' + countFormat.format(stats.texts), negative ? 'hasTone c2' : '']
-    ]) {
-      const cell = node('div', '', marker);
-      cell.append(node('dt', label), node('dd', value), node('small', detail));
-      metrics.append(cell);
-    }
-    card.append(metrics);
-    if (stats.texts && (!topic || aspect?.mentions)) card.append(linkButton('Посмотреть отзывы', () => {
-      el('sellerProduct').value = key;
-      el('reviewSearch').value = '';
-      el('filter').value = '';
-      listPeriod = null;
-      selectTopic(topic);
-      el('reviewList').scrollIntoView({ block: 'start' });
-      el('results').focus({ preventScroll: true });
-    }));
-    addInsight(card, index ? 'За что хвалят конкурента' : 'Что можно улучшить',
-      comparisonInsight(stats, summaries[1-index], index ? 'praise' : 'complaints', topic, comparable), index);
-    return card;
-  }));
-}
-function selected() {
-  const product = el('sellerProduct').value, topic = el('listTopic').value;
-  const tone = el('filter').value;
+function baseSelection() {
+  const product = el('sellerProduct').value;
   const search = normalized(el('reviewSearch').value);
   const from = el('dateFrom').value, to = el('dateTo').value;
-  const complaints = el('complaintOnly').checked;
   return historyRows.filter(row => {
     if ((from || to) && (!row.date || (from && row.date < from) || (to && row.date > to))) return false;
     if (listPeriod && (!row.date || row.date < listPeriod.from || row.date > listPeriod.to || row.label == null)) return false;
     if (product && productKey(row) !== product) return false;
     if (search && !normalized(row.text).includes(search)) return false;
-    const tag = topic ? row.tags.find(item => item.name === topic) : null;
-    if (topic && (!tag || (complaints && tag.tone < 2))) return false;
-    return !tone || tone === (row.label == null ? 'none' : String(row.label));
+    return true;
   });
 }
+let visibleReviewRows = [];
 function renderList() {
   const rows = matchingRows;
   el('totals').textContent = countFormat.format(rows.length);
   const body = el('results');
+  const visible = rows.slice(page*pageSize,(page+1)*pageSize);
+  const changed = visible.length !== visibleReviewRows.length || visible.some((row,i) => row !== visibleReviewRows[i]);
+  visibleReviewRows = visible;
   body.replaceChildren();
   body.scrollTop = 0;
-  for (const item of rows.slice(page * pageSize, (page + 1) * pageSize)) {
+  const singleProduct = Boolean(el('sellerProduct').value);
+  for (const item of visible) {
     const row = node('li');
+    if (item.label != null) {
+      const mark = node('span','','reviewTone c'+item.label);
+      mark.title = classes[item.label]+' отзыв';
+      mark.setAttribute('role','img');
+      mark.setAttribute('aria-label',mark.title);
+      row.append(mark);
+    }
     const meta = node('div', '', 'meta');
-    const source = [item.product, item.seller, item.variant].filter(Boolean).join(' · ');
+    const source = singleProduct ? '' : [item.product, item.seller].filter(Boolean).join(' · ');
     if (source) meta.append(node('span', source, 'sourceName'));
     if (item.date) {
       const date = node('time', reviewDate.format(new Date(item.date)));
@@ -1094,27 +1356,31 @@ function renderList() {
       toggle.setAttribute('aria-expanded', 'false');
       toggle.onclick = () => {
         const expand = toggle.getAttribute('aria-expanded') === 'false';
+        const oldHeight = reducedMotion.matches ? 0 : text.getBoundingClientRect().height;
+        updateAnimations.get(text)?.cancel();
         text.textContent = expand ? item.text : preview;
+        if (oldHeight) animateUpdate(text,[{height:oldHeight+'px'},{height:text.scrollHeight+'px'}]);
         toggle.textContent = expand ? 'Свернуть отзыв' : 'Читать полностью';
         toggle.setAttribute('aria-expanded', String(expand));
       };
       row.append(toggle);
     }
     const tags = node('div', '', 'reviewTags');
-    const label = item.label;
-    tags.append(node('span', classes[label] || 'Без текста', 'sentimentTag c' + (label ?? 1)));
     for (const tag of item.tags) {
-      const chip = node('button', tag.name + ' · ' + topicLabels[tag.tone].toLowerCase(), 'reviewTag');
+      const chip = node('button',tag.name,'reviewTag');
+      chip.title = topicLabels[tag.tone];
       chip.setAttribute('aria-label', 'Фильтр по теме «' + tag.name + '». ' + topicLabels[tag.tone]);
       chip.onclick = () => {
+        topicMetric = 'mentions';
         selectTopic(tag.name);
         el('listTopic').focus({ preventScroll: true });
       };
       tags.append(chip);
     }
-    row.append(tags);
+    if (tags.childElementCount) row.append(tags);
     body.append(row);
   }
+  if (changed && visible.length) animateUpdate(body,[{opacity:.55,transform:'translateY(3px)'},{opacity:1,transform:'none'}]);
   el('empty').hidden = Boolean(rows.length);
   el('empty').textContent = historyRows.length ? 'По этим условиям отзывов нет. Измените фильтры или поисковый запрос.' : 'Загрузите CSV, чтобы прочитать отзывы и увидеть аналитику.';
   el('pager').hidden = rows.length <= pageSize;
@@ -1130,13 +1396,21 @@ function render() {
   el('dateNote').textContent = from && to && from > to ? 'Начальная дата позже конечной.' : '';
   el('dateNote').hidden = !el('dateNote').textContent;
   const topic = el('listTopic').value;
-  el('complaintControl').hidden = !topic;
+  el('topicAngleControl').hidden = !topic;
   el('clearListPeriod').hidden = !listPeriod;
   if (listPeriod) el('clearListPeriod').textContent = periodName(listPeriod, listPeriod.interval, true) + ' ×';
   el('activeFilters').hidden = !(topic || el('filter').value || el('reviewSearch').value || from || to || listPeriod);
-  matchingRows = selected();
+  const availableRows = baseSelection();
+  const angle = el('topicAngle').value;
+  const hasTopic = row => row.tags.some(tag => tag.name === topic && tagHasMetric(tag,angle));
+  const tone = el('filter').value;
+  const hasTone = row => tone === (row.label == null ? 'none' : String(row.label));
+  const baseRows = tone ? availableRows.filter(hasTone) : availableRows;
+  const topicRows = topic ? availableRows.filter(hasTopic) : availableRows;
+  matchingRows = !tone ? topicRows : !topic ? baseRows : topicRows.filter(hasTone);
   page = 0;
-  renderDashboard(matchingRows, topic);
+  renderDashboard(matchingRows,baseRows,topicRows);
+  el('exportAnalytics').disabled = !matchingRows.length;
   renderList();
 }
 function addReviews(reviews) {
@@ -1150,6 +1424,7 @@ function addReviews(reviews) {
     }
     added.push(analyzeReview(review));
   }
+  if (!added.length) return added;
   historyRows = added.concat(historyRows);
   el('storageNote').textContent = 'Сохраняем историю в браузере…';
   saveHistory().then(() => {
@@ -1158,19 +1433,19 @@ function addReviews(reviews) {
     el('storageNote').textContent = 'История не сохранилась. Оставьте исходный CSV, чтобы загрузить его повторно.';
   });
   for (const id of ['listTopic', 'filter', 'dateFrom', 'dateTo', 'reviewSearch']) el(id).value = '';
-  el('complaintOnly').checked = false;
+  el('topicAngle').value = 'mentions';
   listPeriod = null;
   page = 0;
   refreshOptions();
   const importedProducts = [...new Set(added.map(productKey).filter(Boolean))];
   const firstProduct = importedProducts[0] || '';
   el('sellerProduct').value = firstProduct;
+  refreshTopicOptions();
   render();
-  if (el('buyerPanel').open) renderBuyer();
   return added;
 }
 function followBookmark() {
-  const section = { '#buyer': 'buyerPanel', '#quality': 'quality', '#reviews': 'reviewList' }[location.hash];
+  const section = { '#buyer': 'customerTopics', '#quality': 'quality', '#reviews': 'reviewList' }[location.hash];
   if (!section) return;
   const target = el(section);
   if (target instanceof HTMLDetailsElement) target.open = true;
@@ -1180,23 +1455,51 @@ window.addEventListener('hashchange', followBookmark);
 const smallScreen = matchMedia('(max-width: 760px)');
 el('breakdown').open = !smallScreen.matches;
 smallScreen.addEventListener('change', event => { el('breakdown').open = !event.matches; });
+const popupSelector = 'details[name="review-popup"]';
+function closeOtherPopups(event) {
+  for (const popup of document.querySelectorAll(popupSelector + '[open]')) {
+    if (!popup.contains(event.target)) popup.open = false;
+  }
+}
+document.addEventListener('pointerdown', closeOtherPopups, true);
+document.addEventListener('focusin', closeOtherPopups);
+document.addEventListener('click', closeOtherPopups);
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  const popup = document.querySelector(popupSelector + '[open]');
+  if (!popup) return;
+  popup.open = false;
+  popup.querySelector('summary').focus();
+});
 el('resetDates').onclick = () => {
   el('dateFrom').value = '';
   el('dateTo').value = '';
   el('dateControl').open = false;
   listPeriod = null;
   render();
-  if (el('buyerPanel').open) renderBuyer();
 };
 el('clearListPeriod').onclick = () => { listPeriod = null; render(); };
 el('resetReviewFilters').onclick = () => {
   for (const id of ['listTopic', 'filter', 'dateFrom', 'dateTo', 'reviewSearch']) el(id).value = '';
-  el('complaintOnly').checked = false;
+  el('topicAngle').value = 'mentions';
   el('dateControl').open = false;
   listPeriod = null;
   render();
-  if (el('buyerPanel').open) renderBuyer();
 };
+el('exportAnalytics').onclick = downloadAnalytics;
+for (const button of document.querySelectorAll('.topicModes button')) {
+  button.onclick = () => {
+    topicMetric = button.dataset.metric;
+    showAllTopics = false;
+    if (el('listTopic').value && el('topicAngle').value !== topicMetric) {
+      el('topicAngle').value = topicMetric;
+      render();
+    } else if (currentDashboard) {
+      renderTopics(topicDashboard);
+      renderTimeline(currentDashboard,el('interval').value);
+    }
+  };
+}
 el('upload').onchange = async event => {
   const input = event.target;
   const files = Array.from(input.files);
@@ -1221,17 +1524,22 @@ el('upload').onchange = async event => {
 };
 el('sellerProduct').onchange = () => {
   listPeriod = null;
+  el('listTopic').value = '';
+  el('topicAngle').value = 'mentions';
+  refreshTopicOptions();
   render();
 };
 for (const id of ['dateFrom', 'dateTo']) {
-  el(id).onchange = () => { listPeriod = null; render(); if (el('buyerPanel').open) renderBuyer(); };
+  el(id).onchange = () => { listPeriod = null; render(); };
 }
-el('buyerPanel').ontoggle = () => { if (el('buyerPanel').open) renderBuyer(); };
-el('buyerTopic').onchange = el('rightProduct').onchange = renderBuyer;
 el('interval').onchange = () => { listPeriod = null; render(); };
-el('leftProduct').onchange = () => { refreshOptions(); renderBuyer(); };
-el('listTopic').onchange = () => selectTopic(el('listTopic').value);
-el('filter').onchange = el('complaintOnly').onchange = render;
+el('listTopic').onchange = () => selectTopic(el('listTopic').value,topicMetric);
+el('filter').onchange = render;
+el('topicAngle').onchange = () => {
+  topicMetric = el('topicAngle').value;
+  showAllTopics = false;
+  render();
+};
 el('reviewSearch').oninput = render;
 el('prev').onclick = () => { page--; renderList(); };
 el('next').onclick = () => { page++; renderList(); };
@@ -1269,8 +1577,7 @@ const historyReady = (async () => {
   if (bundledCorpus) {
     status.textContent = 'Загружаем корпус RuReviews…';
     try {
-      const count = await loadBundledCorpus();
-      message = 'RuReviews · Загружено записей с текстом: ' + count.toLocaleString('ru-RU') + '.';
+      await loadBundledCorpus();
     } catch (error) {
       message = 'Не удалось прочитать встроенный RuReviews. ' + error.message;
     }
@@ -1280,8 +1587,8 @@ const historyReady = (async () => {
   if (preferred) {
     el('sellerProduct').value = productKey(preferred);
   }
+  refreshTopicOptions();
   render();
-  if (el('buyerPanel').open) renderBuyer();
   followBookmark();
   status.textContent = message;
   upload.disabled = false;

@@ -122,6 +122,8 @@ let result=template
   .replace('/* REVIEWS */',()=>read('reviews.js'))
   .replace('/* DASHBOARD */',()=>read('dashboard.js'))
   .replace('/* CORPUS */',()=>`const bundledCorpus = ${JSON.stringify(bundledCorpus)};`)
+  .replace('/* ASPECTS */',()=>read('aspects.js'))
+  .replace('/* EXPORT */',()=>read('export.js'))
   .replace('/* APP */',()=>ui);
 if (bundledCorpus || model.trainingSummary) {
   result+='\n<!-- RuReviews · https://github.com/sismetanin/rureviews\n'+read('RuReviews-LICENSE.txt')+'\n-->\n';

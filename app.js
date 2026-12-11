@@ -1,4 +1,10 @@
 const el = id => document.getElementById(id);
+applyTheme();
+el('themeSwitch').onclick = () => {
+  chosenTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  applyTheme();
+  try { localStorage.setItem('review-display-theme',chosenTheme); } catch {}
+};
 function node(tag, value, className) {
   const element = document.createElement(tag);
   element.textContent = value;
@@ -108,156 +114,58 @@ function refreshOptions() {
   const products = [...groups].map(([key, row]) =>
     [key, [row.product, row.seller, row.category].filter(Boolean).join(' · ')]);
   products.sort((a, b) => a[1].localeCompare(b[1], 'ru'));
-  const themes = new Set(historyRows.flatMap(row => row.tags.map(tag => tag.name)));
-  const topics = topicRules.filter(([topic]) => themes.has(topic)).map(([topic]) => [topic, topic]);
   setOptions(el('sellerProduct'), products, 'Все товары и источники');
+}
+function refreshTopicOptions() {
+  const product = el('sellerProduct').value;
+  const themes = new Set();
+  for (const row of historyRows) {
+    if (product && productKey(row) !== product) continue;
+    for (const tag of row.tags) themes.add(tag.name);
+  }
+  const topics = [...themes].sort((a,b) => a.localeCompare(b,'ru')).map(name => [name,name]);
   setOptions(el('listTopic'), topics, 'Все темы');
-  setOptions(el('buyerTopic'), topics, 'Общая тональность');
-  setOptions(el('leftProduct'), products, '');
-  const left = el('leftProduct').value;
-  const priorRight = el('rightProduct').value;
-  const leftCategory = groups.get(left)?.category;
-  const rightChoices = products.filter(([key]) => key !== left);
-  const sameCategory = rightChoices.find(([key]) => leftCategory && normalized(groups.get(key).category || '') === normalized(leftCategory));
-  const fallbackRight = sameCategory?.[0] ?? rightChoices[0]?.[0];
-  const right = rightChoices.some(([key]) => key === priorRight) ? priorRight : fallbackRight;
-  setOptions(el('rightProduct'), rightChoices, '', right);
-  el('leftProduct').disabled = products.length < 2;
-  el('rightProduct').disabled = products.length < 2;
+  el('listTopic').disabled = !topics.length;
 }
-function inRange(row) {
-  const from = el('dateFrom').value, to = el('dateTo').value;
-  return (!from && !to) || Boolean(row.date && (!from || row.date >= from) && (!to || row.date <= to));
-}
-function buyerRows(key) {
-  return historyRows.filter(row => inRange(row) && productKey(row) === key);
-}
-function selectTopic(topic, complaints = false) {
+function selectTopic(topic, angle = 'mentions') {
   el('listTopic').value = topic;
-  el('complaintOnly').checked = complaints;
+  el('topicAngle').value = angle;
   render();
 }
-function comparisonInsight(current, other, field, topic, comparable) {
-  if (!current.texts || !other.texts) return { message: 'Для сопоставления нужны текстовые отзывы об обоих товарах за выбранный период.' };
-  if (!comparable) return { message: 'Товары относятся к разным категориям. Выберите сопоставимый товар для тематического вывода.' };
-  const candidates = [];
-  for (const [name, counts] of current.topics) {
-    if (topic && topic !== name) continue;
-    const peer = other.topics.get(name);
-    if (!peer || !counts[field]) continue;
-    const gap = counts[field] / current.texts - peer[field] / other.texts;
-    if (gap > 0) candidates.push({name, count: counts[field], peerCount: peer[field], gap, example: counts.example});
-  }
-  candidates.sort((a,b) => b.gap - a.gap || b.count - a.count);
-  const best = candidates[0];
-  const complaint = field === 'complaints';
-  if (!best) return { message: complaint ? 'Среди тем, упомянутых у обоих товаров, нет темы с большей долей жалоб на ваш товар.' :
-    'Среди тем, упомянутых у обоих товаров, нет темы с большей долей похвалы у конкурента.' };
-  const evidence = share(best.count, current.texts) + ' (' + best.count + ' из ' + countFormat.format(current.texts) + '), ' +
-    (complaint ? 'у конкурента' : 'у вашего товара') + ' — ' + share(best.peerCount, other.texts) + ' (' + best.peerCount + ' из ' + countFormat.format(other.texts) + ').';
-  const message = complaint ? 'По теме «' + best.name + '» доля жалоб на ваш товар — ' + evidence + ' ' +
-    (topicChecks[best.name] || 'Посмотрите, какие замечания по этой теме повторяются.') :
-    'По теме «' + best.name + '» доля похвалы у конкурента — ' + evidence + (best.example ? ' Покупатель пишет «' + best.example + '»' : '');
-  return { message, complaint };
-}
-function addInsight(card, label, { message, complaint }, index) {
-  const button = node('button', label, 'insightButton');
-  const note = node('p', message, 'insightNote');
-  if (complaint) note.classList.add('isComplaint');
-  note.id = 'insight-' + index;
-  button.setAttribute('aria-controls', note.id);
-  let hovered = false, focused = false, pinned = false, dismissed = false;
-  function update() {
-    note.hidden = dismissed || !(hovered || focused || pinned);
-    button.setAttribute('aria-expanded', String(!note.hidden));
-  }
-  card.onpointerenter = e => { if (e.pointerType === 'mouse') { hovered = true; dismissed = false; update(); } };
-  card.onpointerleave = () => { hovered = false; update(); };
-  card.onfocusin = () => { focused = true; dismissed = false; update(); };
-  card.onfocusout = e => { if (!card.contains(e.relatedTarget)) { focused = pinned = false; update(); } };
-  button.onclick = () => { pinned = !pinned; dismissed = !pinned; update(); };
-  card.onkeydown = e => { if (e.key === 'Escape') { dismissed = true; pinned = false; update(); } };
-  update();
-  card.append(button, note);
-}
-function renderBuyer() {
-  const left = el('leftProduct').value, right = el('rightProduct').value;
-  const topic = el('buyerTopic').value;
-  const container = el('comparison');
-  if (!left || !right) {
-    el('buyerNote').textContent = 'Для сравнения загрузите отзывы о двух товарах. Укажите их названия в столбце «товар» или загрузите отдельный CSV для каждого.';
-    container.replaceChildren();
-    return;
-  }
-  const keys = [left, right];
-  const categories = keys.map(key => normalized(groups.get(key).category || ''));
-  const comparable = !categories.every(Boolean) || categories[0] === categories[1];
-  el('buyerNote').textContent = (comparable ? '' : 'У товаров разные категории. ') +
-    (topic ? 'Доли рассчитаны от всех текстов за период. Смешанный отзыв может содержать и похвалу, и жалобу по одной теме.' : 'Доли рассчитаны от всех отзывов с текстом за выбранный период.');
-  const summaries = keys.map(key => comparisonStats(buyerRows(key)));
-  container.replaceChildren(...keys.map((key, index) => {
-    const stats = summaries[index];
-    const { product, seller } = groups.get(key);
-    const card = node('article', '', 'card');
-    card.append(node('span', index ? 'Конкурент' : 'Ваш товар', 'roleTag'), node('h3', product));
-    if (seller) card.append(node('span', seller, 'hint'));
-    const aspect = stats.topics.get(topic);
-    const positive = topic ? aspect?.praise || 0 : stats.tones[0];
-    const negative = topic ? aspect?.complaints || 0 : stats.tones[2];
-    const sentiment = stats.texts ? Math.round((100 * stats.tones[0] + 50 * stats.tones[1]) / stats.texts) + ' / 100' : 'Нет текстов';
-    const rating = stats.rated ? (stats.ratingTotal / stats.rated).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' / 5' : 'Нет оценок';
-    const metrics = node('dl', '', 'comparisonMetrics');
-    for (const [label, value, detail, marker] of [
-      ['Индекс тональности', sentiment, 'Текстов: ' + countFormat.format(stats.texts)],
-      ['Рейтинг покупателей', rating, 'Оценок в CSV: ' + countFormat.format(stats.rated)],
-      [topic ? 'Хвалят по теме' : 'Положительные', share(positive, stats.texts), positive + ' из ' + countFormat.format(stats.texts), positive ? 'hasTone c0' : ''],
-      [topic ? 'Жалуются по теме' : 'Отрицательные', share(negative, stats.texts), negative + ' из ' + countFormat.format(stats.texts), negative ? 'hasTone c2' : '']
-    ]) {
-      const cell = node('div', '', marker);
-      cell.append(node('dt', label), node('dd', value), node('small', detail));
-      metrics.append(cell);
-    }
-    card.append(metrics);
-    if (stats.texts && (!topic || aspect?.mentions)) card.append(linkButton('Посмотреть отзывы', () => {
-      el('sellerProduct').value = key;
-      el('reviewSearch').value = '';
-      el('filter').value = '';
-      listPeriod = null;
-      selectTopic(topic);
-      el('reviewList').scrollIntoView({ block: 'start' });
-      el('results').focus({ preventScroll: true });
-    }));
-    addInsight(card, index ? 'За что хвалят конкурента' : 'Что можно улучшить',
-      comparisonInsight(stats, summaries[1-index], index ? 'praise' : 'complaints', topic, comparable), index);
-    return card;
-  }));
-}
-function selected() {
-  const product = el('sellerProduct').value, topic = el('listTopic').value;
-  const tone = el('filter').value;
+function baseSelection() {
+  const product = el('sellerProduct').value;
   const search = normalized(el('reviewSearch').value);
   const from = el('dateFrom').value, to = el('dateTo').value;
-  const complaints = el('complaintOnly').checked;
   return historyRows.filter(row => {
     if ((from || to) && (!row.date || (from && row.date < from) || (to && row.date > to))) return false;
     if (listPeriod && (!row.date || row.date < listPeriod.from || row.date > listPeriod.to || row.label == null)) return false;
     if (product && productKey(row) !== product) return false;
     if (search && !normalized(row.text).includes(search)) return false;
-    const tag = topic ? row.tags.find(item => item.name === topic) : null;
-    if (topic && (!tag || (complaints && tag.tone < 2))) return false;
-    return !tone || tone === (row.label == null ? 'none' : String(row.label));
+    return true;
   });
 }
+let visibleReviewRows = [];
 function renderList() {
   const rows = matchingRows;
   el('totals').textContent = countFormat.format(rows.length);
   const body = el('results');
+  const visible = rows.slice(page*pageSize,(page+1)*pageSize);
+  const changed = visible.length !== visibleReviewRows.length || visible.some((row,i) => row !== visibleReviewRows[i]);
+  visibleReviewRows = visible;
   body.replaceChildren();
   body.scrollTop = 0;
-  for (const item of rows.slice(page * pageSize, (page + 1) * pageSize)) {
+  const singleProduct = Boolean(el('sellerProduct').value);
+  for (const item of visible) {
     const row = node('li');
+    if (item.label != null) {
+      const mark = node('span','','reviewTone c'+item.label);
+      mark.title = classes[item.label]+' отзыв';
+      mark.setAttribute('role','img');
+      mark.setAttribute('aria-label',mark.title);
+      row.append(mark);
+    }
     const meta = node('div', '', 'meta');
-    const source = [item.product, item.seller, item.variant].filter(Boolean).join(' · ');
+    const source = singleProduct ? '' : [item.product, item.seller].filter(Boolean).join(' · ');
     if (source) meta.append(node('span', source, 'sourceName'));
     if (item.date) {
       const date = node('time', reviewDate.format(new Date(item.date)));
@@ -275,27 +183,31 @@ function renderList() {
       toggle.setAttribute('aria-expanded', 'false');
       toggle.onclick = () => {
         const expand = toggle.getAttribute('aria-expanded') === 'false';
+        const oldHeight = reducedMotion.matches ? 0 : text.getBoundingClientRect().height;
+        updateAnimations.get(text)?.cancel();
         text.textContent = expand ? item.text : preview;
+        if (oldHeight) animateUpdate(text,[{height:oldHeight+'px'},{height:text.scrollHeight+'px'}]);
         toggle.textContent = expand ? 'Свернуть отзыв' : 'Читать полностью';
         toggle.setAttribute('aria-expanded', String(expand));
       };
       row.append(toggle);
     }
     const tags = node('div', '', 'reviewTags');
-    const label = item.label;
-    tags.append(node('span', classes[label] || 'Без текста', 'sentimentTag c' + (label ?? 1)));
     for (const tag of item.tags) {
-      const chip = node('button', tag.name + ' · ' + topicLabels[tag.tone].toLowerCase(), 'reviewTag');
+      const chip = node('button',tag.name,'reviewTag');
+      chip.title = topicLabels[tag.tone];
       chip.setAttribute('aria-label', 'Фильтр по теме «' + tag.name + '». ' + topicLabels[tag.tone]);
       chip.onclick = () => {
+        topicMetric = 'mentions';
         selectTopic(tag.name);
         el('listTopic').focus({ preventScroll: true });
       };
       tags.append(chip);
     }
-    row.append(tags);
+    if (tags.childElementCount) row.append(tags);
     body.append(row);
   }
+  if (changed && visible.length) animateUpdate(body,[{opacity:.55,transform:'translateY(3px)'},{opacity:1,transform:'none'}]);
   el('empty').hidden = Boolean(rows.length);
   el('empty').textContent = historyRows.length ? 'По этим условиям отзывов нет. Измените фильтры или поисковый запрос.' : 'Загрузите CSV, чтобы прочитать отзывы и увидеть аналитику.';
   el('pager').hidden = rows.length <= pageSize;
@@ -311,13 +223,21 @@ function render() {
   el('dateNote').textContent = from && to && from > to ? 'Начальная дата позже конечной.' : '';
   el('dateNote').hidden = !el('dateNote').textContent;
   const topic = el('listTopic').value;
-  el('complaintControl').hidden = !topic;
+  el('topicAngleControl').hidden = !topic;
   el('clearListPeriod').hidden = !listPeriod;
   if (listPeriod) el('clearListPeriod').textContent = periodName(listPeriod, listPeriod.interval, true) + ' ×';
   el('activeFilters').hidden = !(topic || el('filter').value || el('reviewSearch').value || from || to || listPeriod);
-  matchingRows = selected();
+  const availableRows = baseSelection();
+  const angle = el('topicAngle').value;
+  const hasTopic = row => row.tags.some(tag => tag.name === topic && tagHasMetric(tag,angle));
+  const tone = el('filter').value;
+  const hasTone = row => tone === (row.label == null ? 'none' : String(row.label));
+  const baseRows = tone ? availableRows.filter(hasTone) : availableRows;
+  const topicRows = topic ? availableRows.filter(hasTopic) : availableRows;
+  matchingRows = !tone ? topicRows : !topic ? baseRows : topicRows.filter(hasTone);
   page = 0;
-  renderDashboard(matchingRows, topic);
+  renderDashboard(matchingRows,baseRows,topicRows);
+  el('exportAnalytics').disabled = !matchingRows.length;
   renderList();
 }
 function addReviews(reviews) {
@@ -331,6 +251,7 @@ function addReviews(reviews) {
     }
     added.push(analyzeReview(review));
   }
+  if (!added.length) return added;
   historyRows = added.concat(historyRows);
   el('storageNote').textContent = 'Сохраняем историю в браузере…';
   saveHistory().then(() => {
@@ -339,19 +260,19 @@ function addReviews(reviews) {
     el('storageNote').textContent = 'История не сохранилась. Оставьте исходный CSV, чтобы загрузить его повторно.';
   });
   for (const id of ['listTopic', 'filter', 'dateFrom', 'dateTo', 'reviewSearch']) el(id).value = '';
-  el('complaintOnly').checked = false;
+  el('topicAngle').value = 'mentions';
   listPeriod = null;
   page = 0;
   refreshOptions();
   const importedProducts = [...new Set(added.map(productKey).filter(Boolean))];
   const firstProduct = importedProducts[0] || '';
   el('sellerProduct').value = firstProduct;
+  refreshTopicOptions();
   render();
-  if (el('buyerPanel').open) renderBuyer();
   return added;
 }
 function followBookmark() {
-  const section = { '#buyer': 'buyerPanel', '#quality': 'quality', '#reviews': 'reviewList' }[location.hash];
+  const section = { '#buyer': 'customerTopics', '#quality': 'quality', '#reviews': 'reviewList' }[location.hash];
   if (!section) return;
   const target = el(section);
   if (target instanceof HTMLDetailsElement) target.open = true;
@@ -361,23 +282,51 @@ window.addEventListener('hashchange', followBookmark);
 const smallScreen = matchMedia('(max-width: 760px)');
 el('breakdown').open = !smallScreen.matches;
 smallScreen.addEventListener('change', event => { el('breakdown').open = !event.matches; });
+const popupSelector = 'details[name="review-popup"]';
+function closeOtherPopups(event) {
+  for (const popup of document.querySelectorAll(popupSelector + '[open]')) {
+    if (!popup.contains(event.target)) popup.open = false;
+  }
+}
+document.addEventListener('pointerdown', closeOtherPopups, true);
+document.addEventListener('focusin', closeOtherPopups);
+document.addEventListener('click', closeOtherPopups);
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  const popup = document.querySelector(popupSelector + '[open]');
+  if (!popup) return;
+  popup.open = false;
+  popup.querySelector('summary').focus();
+});
 el('resetDates').onclick = () => {
   el('dateFrom').value = '';
   el('dateTo').value = '';
   el('dateControl').open = false;
   listPeriod = null;
   render();
-  if (el('buyerPanel').open) renderBuyer();
 };
 el('clearListPeriod').onclick = () => { listPeriod = null; render(); };
 el('resetReviewFilters').onclick = () => {
   for (const id of ['listTopic', 'filter', 'dateFrom', 'dateTo', 'reviewSearch']) el(id).value = '';
-  el('complaintOnly').checked = false;
+  el('topicAngle').value = 'mentions';
   el('dateControl').open = false;
   listPeriod = null;
   render();
-  if (el('buyerPanel').open) renderBuyer();
 };
+el('exportAnalytics').onclick = downloadAnalytics;
+for (const button of document.querySelectorAll('.topicModes button')) {
+  button.onclick = () => {
+    topicMetric = button.dataset.metric;
+    showAllTopics = false;
+    if (el('listTopic').value && el('topicAngle').value !== topicMetric) {
+      el('topicAngle').value = topicMetric;
+      render();
+    } else if (currentDashboard) {
+      renderTopics(topicDashboard);
+      renderTimeline(currentDashboard,el('interval').value);
+    }
+  };
+}
 el('upload').onchange = async event => {
   const input = event.target;
   const files = Array.from(input.files);
@@ -402,17 +351,22 @@ el('upload').onchange = async event => {
 };
 el('sellerProduct').onchange = () => {
   listPeriod = null;
+  el('listTopic').value = '';
+  el('topicAngle').value = 'mentions';
+  refreshTopicOptions();
   render();
 };
 for (const id of ['dateFrom', 'dateTo']) {
-  el(id).onchange = () => { listPeriod = null; render(); if (el('buyerPanel').open) renderBuyer(); };
+  el(id).onchange = () => { listPeriod = null; render(); };
 }
-el('buyerPanel').ontoggle = () => { if (el('buyerPanel').open) renderBuyer(); };
-el('buyerTopic').onchange = el('rightProduct').onchange = renderBuyer;
 el('interval').onchange = () => { listPeriod = null; render(); };
-el('leftProduct').onchange = () => { refreshOptions(); renderBuyer(); };
-el('listTopic').onchange = () => selectTopic(el('listTopic').value);
-el('filter').onchange = el('complaintOnly').onchange = render;
+el('listTopic').onchange = () => selectTopic(el('listTopic').value,topicMetric);
+el('filter').onchange = render;
+el('topicAngle').onchange = () => {
+  topicMetric = el('topicAngle').value;
+  showAllTopics = false;
+  render();
+};
 el('reviewSearch').oninput = render;
 el('prev').onclick = () => { page--; renderList(); };
 el('next').onclick = () => { page++; renderList(); };
@@ -450,8 +404,7 @@ const historyReady = (async () => {
   if (bundledCorpus) {
     status.textContent = 'Загружаем корпус RuReviews…';
     try {
-      const count = await loadBundledCorpus();
-      message = 'RuReviews · Загружено записей с текстом: ' + count.toLocaleString('ru-RU') + '.';
+      await loadBundledCorpus();
     } catch (error) {
       message = 'Не удалось прочитать встроенный RuReviews. ' + error.message;
     }
@@ -461,8 +414,8 @@ const historyReady = (async () => {
   if (preferred) {
     el('sellerProduct').value = productKey(preferred);
   }
+  refreshTopicOptions();
   render();
-  if (el('buyerPanel').open) renderBuyer();
   followBookmark();
   status.textContent = message;
   upload.disabled = false;
