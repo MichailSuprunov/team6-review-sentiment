@@ -13,6 +13,7 @@ function analyticsCsv(dash, total) {
   info('Фильтры','Период',el('dateSummary').textContent);
   if (listPeriod) info('Фильтры','Период на графике',periodName(listPeriod,listPeriod.interval,true));
   if (el('reviewSearch').value) info('Фильтры','Поиск по тексту',el('reviewSearch').value);
+  if (selectedFinding) info('Фильтры','Наблюдение',findingPath(selectedFinding));
   info('Сводка','Всего записей',total);
   info('Сводка','С текстом',dash.texts);
   info('Сводка','Без текста',total-dash.texts);
@@ -20,6 +21,12 @@ function analyticsCsv(dash, total) {
   toneNames.forEach((name,i)=>measure('Тональность',name,dash.tones[i],total));
   if (sentimentDashboard !== dash) toneNames.forEach((name,i) =>
     measure('Тональность на диаграмме (до фильтра по тональности)',name,sentimentDashboard.tones[i],sentimentDashboard.total));
+  for (const item of findings.issues) {
+    measure('Что проверить',item.title,item.count,dash.texts,item.action);
+  }
+  for (const item of findings.strengths) {
+    measure('Что ценят покупатели',item.title,item.count,dash.texts,item.topic);
+  }
   const findingTopic = mixedFinding(dash);
   if (findingTopic) measure('Жалобы в положительных отзывах',findingTopic.name,findingTopic.inPositive,dash.tones[0],'Среди положительных отзывов');
   function writeTopics(section,data) {
@@ -31,14 +38,34 @@ function analyticsCsv(dash, total) {
   writeTopics('Темы',dash);
   if (topicDashboard !== dash) writeTopics('Темы на диаграмме (до фильтра по теме)',topicDashboard);
   info('Динамика','Группировка',selectedLabel('interval'));
-  const mode = trendModes[topicMetric];
+  const mode = timelineMode();
   info('Динамика','Показатель',mode.title);
   const finding = dash.dated ? trendFinding(dash,mode) : 'Нет отзывов с датой.';
   if (finding) info('Динамика','Вывод',finding);
   for (const period of dash.periods) {
     const caption = periodName(period,el('interval').value,true);
-    if (mode.field === 'total') values.push(['Динамика',mode.label,caption,period.total,'','']);
-    else measure('Динамика',mode.label,period[mode.field],period.total,caption);
+    values.push(['Динамика',trendModes.mentions.label,caption,period.total,'','']);
+    for (const trend of [trendModes.praise,trendModes.complaints]) {
+      measure('Динамика',trend.label,period[trend.field],period.total,caption);
+    }
+  }
+  if (el('report').open && comparisons.length) {
+    info('Разбор жалоб','Область','Все тексты выбранного источника до фильтров');
+    const settings = el('changeControls').hidden ? {date:''} : changeSettings();
+    if (settings.date) {
+      info('Изменение товара','Дата',settings.date);
+      info('Изменение товара','Дней с каждой стороны',settings.days);
+    }
+    for (const {item,withIssue,withoutIssue,rates} of comparisons) {
+      measure('Негатив с жалобой',item.title,withIssue.count,withIssue.total);
+      measure('Негатив без жалобы',item.title,withoutIssue.count,withoutIssue.total);
+      info('Разница в доле негатива',item.title,signedPoints(withoutIssue,withIssue));
+      if (settings.date) for (const [label,before,after] of rates) {
+        measure(label+' до',item.title,before.count,before.total);
+        measure(label+' после',item.title,after.count,after.total);
+        info(label+' · изменение',item.title,signedPoints(before,after));
+      }
+    }
   }
   function cell(value) {
     let text = String(value);

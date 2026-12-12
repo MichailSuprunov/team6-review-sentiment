@@ -59,7 +59,10 @@ if (trainingSummary) {
     ['Логистическая регрессия с правилом для смешанных отзывов', report.macro.toFixed(3)]
   ]);
 }
-table(el('matrix'), ['Разметка / прогноз', ...classes], report.matrix.map((row, i) => [classes[i], ...row]));
+setOptions(el('qualitySource'),[...verificationSources.map((source,i)=>[String(i),source.name]),['local','Мои отзывы со звёздами']],'','0');
+el('qualitySource').onchange = showQuality;
+el('openQuality').onclick = openQuality;
+el('quality').ontoggle = () => { if (el('quality').open) showQuality(); };
 if (typeof englishModel !== 'undefined' && englishModel) {
   el('englishMetrics').hidden = false;
   table(el('englishTable'), ['Источник', 'Обучение', 'Проверка', 'Macro-F1 словаря', 'Macro-F1 модели'],
@@ -141,6 +144,7 @@ function baseSelection() {
     if (listPeriod && (!row.date || row.date < listPeriod.from || row.date > listPeriod.to || row.label == null)) return false;
     if (product && productKey(row) !== product) return false;
     if (search && !normalized(row.text).includes(search)) return false;
+    if (selectedFinding && !matchesFinding(row,selectedFinding)) return false;
     return true;
   });
 }
@@ -226,7 +230,9 @@ function render() {
   el('topicAngleControl').hidden = !topic;
   el('clearListPeriod').hidden = !listPeriod;
   if (listPeriod) el('clearListPeriod').textContent = periodName(listPeriod, listPeriod.interval, true) + ' ×';
-  el('activeFilters').hidden = !(topic || el('filter').value || el('reviewSearch').value || from || to || listPeriod);
+  el('clearFinding').hidden = !selectedFinding;
+  if (selectedFinding) el('clearFinding').textContent = findingPath(selectedFinding) + ' ×';
+  el('activeFilters').hidden = !(selectedFinding || topic || el('filter').value || el('reviewSearch').value || from || to || listPeriod);
   const availableRows = baseSelection();
   const angle = el('topicAngle').value;
   const hasTopic = row => row.tags.some(tag => tag.name === topic && tagHasMetric(tag,angle));
@@ -237,6 +243,9 @@ function render() {
   matchingRows = !tone ? topicRows : !topic ? baseRows : topicRows.filter(hasTone);
   page = 0;
   renderDashboard(matchingRows,baseRows,topicRows);
+  findings = reportFindings(matchingRows,currentDashboard);
+  renderPriority();
+  if (el('quality').open) showQuality();
   el('exportAnalytics').disabled = !matchingRows.length;
   renderList();
 }
@@ -259,8 +268,10 @@ function addReviews(reviews) {
   }).catch(() => {
     el('storageNote').textContent = 'История не сохранилась. Оставьте исходный CSV, чтобы загрузить его повторно.';
   });
+  selectedFinding = null;
   for (const id of ['listTopic', 'filter', 'dateFrom', 'dateTo', 'reviewSearch']) el(id).value = '';
   el('topicAngle').value = 'mentions';
+  topicMetric = 'mentions';
   listPeriod = null;
   page = 0;
   refreshOptions();
@@ -307,13 +318,30 @@ el('resetDates').onclick = () => {
 };
 el('clearListPeriod').onclick = () => { listPeriod = null; render(); };
 el('resetReviewFilters').onclick = () => {
+  selectedFinding = null;
   for (const id of ['listTopic', 'filter', 'dateFrom', 'dateTo', 'reviewSearch']) el(id).value = '';
   el('topicAngle').value = 'mentions';
+  topicMetric = 'mentions';
   el('dateControl').open = false;
   listPeriod = null;
   render();
 };
-el('exportAnalytics').onclick = downloadAnalytics;
+el('clearFinding').onclick = () => { selectedFinding = null; render(); };
+el('exportAnalytics').onclick = () => showReport(false);
+el('analyzeIssue').onclick = () => showReport(true);
+el('analysisTab').onclick = () => setReportPage(true);
+el('overviewTab').onclick = () => setReportPage(false);
+el('issueSelect').onchange = drawComparison;
+el('changeDate').onchange = updateChange;
+el('changeWindow').onchange = updateChange;
+el('downloadReport').onclick = downloadAnalytics;
+el('printReport').onclick = () => window.print();
+el('closeReport').onclick = () => el('report').close();
+el('report').onclick = event => {
+  if (event.target !== event.currentTarget) return;
+  const box = event.currentTarget.getBoundingClientRect();
+  if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) event.currentTarget.close();
+};
 for (const button of document.querySelectorAll('.topicModes button')) {
   button.onclick = () => {
     topicMetric = button.dataset.metric;
@@ -350,9 +378,11 @@ el('upload').onchange = async event => {
   input.disabled = false;
 };
 el('sellerProduct').onchange = () => {
+  selectedFinding = null;
   listPeriod = null;
   el('listTopic').value = '';
   el('topicAngle').value = 'mentions';
+  topicMetric = 'mentions';
   refreshTopicOptions();
   render();
 };

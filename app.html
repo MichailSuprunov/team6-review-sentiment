@@ -21,24 +21,25 @@ systemTheme.addEventListener('change',applyTheme);
 <body>
 <header class="siteHeader"><div class="shell masthead">
   <div class="identity"><span class="brandMark" aria-hidden="true"></span><h1>Анализ отзывов</h1></div>
-  <label class="globalSearch searchBox"><input id="reviewSearch" type="search" aria-label="Поиск по тексту отзывов" placeholder="Поиск по отзывам"></label>
   <div class="headerActions">
     <button id="themeSwitch" type="button" role="switch" aria-checked="false"><span aria-hidden="true"></span>Тёмная тема</button>
     <details class="fileHelp" name="review-popup"><summary>Формат файла</summary><p>Загрузите CSV или TSV в UTF-8 до 32 МБ. Укажите текст в столбце «отзыв». Добавьте столбец «товар» для выбора товара и «дата» для динамики. Подойдут даты вида 07.12.2026 или 2026-12-07.</p></details>
+    <button id="exportAnalytics" type="button" disabled>Открыть отчёт</button>
     <label class="upload"><span aria-hidden="true">↑</span> Загрузить CSV<input id="upload" type="file" accept=".csv,.tsv,text/csv" multiple aria-label="Загрузить CSV"></label>
   </div>
 </div></header>
 <main class="shell">
   <p id="status" role="status" class="status"></p>
   <section class="filterBar" aria-label="Фильтры аналитики и отзывов">
-    <label>Товар или источник<select id="sellerProduct"><option value="">Все товары и источники</option></select></label>
-    <label>Тема<select id="listTopic"><option value="">Все темы</option></select></label>
-    <label>Тональность<select id="filter"><option value="">Любая</option><option value="0">Положительная</option><option value="1">Нейтральная</option><option value="2">Отрицательная</option><option value="none">Без текста</option></select></label>
+    <label><span>Товар или источник</span><select id="sellerProduct"><option value="">Все товары и источники</option></select></label>
+    <label><span>Тема</span><select id="listTopic"><option value="">Все темы</option></select></label>
+    <label><span>Тональность</span><select id="filter"><option value="">Все тональности</option><option value="0">Положительная</option><option value="1">Нейтральная</option><option value="2">Отрицательная</option><option value="none">Без текста</option></select></label>
     <div class="dateField"><span>Период</span><details id="dateControl" name="review-popup"><summary id="dateSummary">За всё время</summary>
       <div class="datePopup"><label>С даты<input id="dateFrom" type="date"></label><label>По дату<input id="dateTo" type="date"></label><button id="resetDates">Сбросить даты</button></div>
     </details></div>
     <div id="activeFilters" class="filterExtras" hidden>
       <label id="topicAngleControl" hidden>Оценка темы <select id="topicAngle"><option value="mentions">Все упоминания</option><option value="complaints">Только жалобы</option><option value="praise">Только похвала</option></select></label>
+      <button id="clearFinding" hidden></button>
       <button id="clearListPeriod" hidden></button>
       <button id="resetReviewFilters" class="link">Сбросить фильтры</button>
     </div>
@@ -46,14 +47,14 @@ systemTheme.addEventListener('change',applyTheme);
   </section>
   <div class="workspace" id="workspace">
     <aside id="sellerPanel" class="analysisColumn" aria-labelledby="analysisTitle">
-      <div class="panelHeading"><h2 id="analysisTitle">Аналитика</h2><button id="exportAnalytics" type="button" disabled title="Сводка по выбранным отзывам в CSV (UTF-8)">Скачать отчёт</button></div>
+      <div class="panelHeading"><h2 id="analysisTitle">Аналитика</h2><button class="quiet" id="openQuality">Точность модели</button></div>
       <article class="surface sentimentCard"><h3>Тональность отзывов</h3><div id="kpis"></div>
         <button id="mixedFinding" type="button" hidden><span>Жалобы в положительных отзывах</span><strong></strong><span class="findingArrow" aria-hidden="true">→</span></button>
       </article>
       <article class="surface" id="customerTopics"><h3>О чём пишут покупатели</h3>
         <div class="topicModes" role="group" aria-label="Показатель по темам">
           <button data-metric="mentions" aria-pressed="true">Упоминания</button><button data-metric="complaints" aria-pressed="false">Жалобы</button><button data-metric="praise" aria-pressed="false">Похвала</button>
-        </div><div id="topicChart"></div>
+        </div><p class="hint" id="topicScope"></p><div id="topicChart"></div>
       </article>
       <details class="breakdown" id="breakdown" open>
         <summary id="trendSummary">Количество отзывов</summary>
@@ -63,7 +64,15 @@ systemTheme.addEventListener('change',applyTheme);
       </details>
     </aside>
     <section id="reviewList" aria-labelledby="feedTitle">
-      <div class="panelHeading"><h2 id="feedTitle">Лента отзывов</h2><span id="totals" class="counter" role="status"></span></div>
+      <div class="panelHeading"><h2 id="feedTitle">Отзывы</h2><span id="totals" class="counter" role="status"></span>
+  <label class="globalSearch searchBox"><input id="reviewSearch" type="search" aria-label="Поиск по тексту отзывов" placeholder="Поиск по отзывам"></label>
+      </div>
+      <section id="priority" hidden aria-labelledby="priorityName">
+        <div class="priorityText"><span class="priorityLabel">Что проверить в первую очередь</span>
+          <h3 id="priorityName"></h3><p id="priorityAction"></p><button id="analyzeIssue" class="quiet">Разобрать жалобу</button>
+        </div>
+        <button id="inspectPriority" type="button"><strong id="priorityCount"></strong><span>Показать отзывы →</span></button>
+      </section>
       <div class="surface feedPanel">
         <ul id="results" class="reviewFeed" tabindex="0" aria-label="Отзывы с тегами"></ul>
         <p id="empty" class="emptyFeed" hidden></p>
@@ -72,20 +81,57 @@ systemTheme.addEventListener('change',applyTheme);
     </section>
   </div>
   <details class="extraPanel" id="quality"><summary>Проверка модели</summary>
-  <article><h2>Качество классификации</h2><p id="trainingDescription"></p><p class="hint">Macro-F1 уравновешивает вклад трёх классов. Метки в источниках основаны на звёздах и могут расходиться с настроением текста.</p>
+  <article class="validation">
+    <div class="row spread"><h2>Насколько точны прогнозы</h2><select id="qualitySource" aria-label="Выборка для проверки"></select></div>
+    <div class="validationScore"><strong id="qualityScore"></strong><span id="qualityBase"></span></div>
+    <p id="qualityOrigin" class="hint"></p><div id="classQuality" class="scroll"></div>
+    <p class="hint">Точность показывает, сколько прогнозов этого класса совпало с разметкой. Полнота — какую долю всех отзывов этого класса удалось найти. Эти показатели относятся к выборке в целом.</p>
+    <details id="localCases" hidden><summary>Где прогноз расходится со звёздами · до 10 примеров</summary><div id="mismatches" class="scroll"></div></details>
+    <details id="matrixDetails"><summary>Матрица ошибок</summary><div id="matrix" class="scroll"></div></details>
+    <details><summary>Обучение и проверка отдельных моделей</summary><p id="trainingDescription"></p><p class="hint">Macro-F1 уравновешивает вклад трёх классов. Метки в источниках основаны на звёздах и могут расходиться с настроением текста.</p>
   <div id="metrics" class="scroll"></div><p id="negativeRecall" class="hint" hidden></p>
   <div id="englishMetrics" hidden><h3>Англоязычные отзывы</h3><p class="hint">Проверка общей тональности по звёздам. Yelp используется только для проверки на другом типе отзывов.</p><div id="englishTable" class="scroll"></div></div>
-  <h3>Матрица ошибок на RuReviews</h3><p class="hint">Строки показывают исходную разметку, столбцы — прогноз.</p><div id="matrix" class="scroll"></div>
-  <details><summary>Посмотреть 24 примера из проверочной выборки</summary><div id="cases" class="scroll"></div></details></article>
+  </details>
+  <details><summary>24 примера из RuReviews с разметкой и прогнозом</summary><div id="cases" class="scroll"></div></details></article>
   <article><h2>Как разбираются отзывы</h2><p>Тональность определяет логистическая регрессия на признаках TF-IDF. Модель учитывает слова, словосочетания и короткие фрагменты слов. При нейтральном прогнозе отдельное правило проверяет, не ограничивается ли похвала одним достоинством на фоне явной жалобы. Темы ищутся по словарю.</p><p class="hint">Метрики оценивают тональность всего текста. Качество тематических тегов требует отдельной разметки.</p></article>
 </details>
 <footer id="storageNote">Отзывы обрабатываются и хранятся в этом браузере.</footer>
 </main>
+<dialog id="report" aria-labelledby="reportTitle">
+  <header class="reportHead"><h2 id="reportTitle">Отчёт по отзывам</h2>
+    <button id="closeReport" aria-label="Закрыть отчёт" autofocus>×</button></header>
+  <div class="reportContent">
+    <div class="reportTabs screenOnly"><button id="overviewTab">Сводка</button><button id="analysisTab">Разбор жалоб</button></div>
+    <p id="reportScope"></p><section id="reportSummary"><div id="reportBody"></div>
+    <details id="reportMethod"><summary>Как сформирован отчёт</summary>
+      <p>В отчёт попадают все страницы ленты с текущими фильтрами. Модель определяет тональность текста без учёта звёзд. На главной диаграмме база для долей сохраняется при выборе тональности.</p>
+      <p>Тематические словари и соседние слова помогают распознать жалобы и похвалу. Для каждой темы выбираем самую частую причину, которую нашли минимум в двух отзывах. Если уточнить причину нельзя, показываем тему целиком.</p>
+      <p>В каждом разделе до трёх тем по числу подходящих отзывов. При равенстве выше стоит конкретная причина. Доли считаем от всех текстов в отчёте. Один текст может затрагивать несколько тем.<span class="screenOnly"> Нажмите на число, чтобы проверить исходные тексты.</span></p>
+      <p>Советы — варианты проверки для продавца. Динамика охватывает до 12 последних недель или месяцев. Изменение доли рассчитываем по двум полным соседним периодам, если в каждом хотя бы 10 текстов.</p>
+    </details>
+    </section>
+    <section id="reportAnalysis" hidden>
+      <p id="noIssues">По этому источнику жалоб не найдено.</p>
+      <div id="analysisBody">
+        <label class="analysisField">Жалоба<select id="issueSelect"></select></label>
+        <div id="changeControls">
+          <label class="analysisField">Дата изменения товара<input id="changeDate" min="1900-01-01" max="9998-12-31" type="date"></label>
+          <label class="analysisField">Период с каждой стороны<select id="changeWindow"><option value="7">7 дней</option><option value="14">14 дней</option><option value="30">30 дней</option></select></label>
+        </div>
+        <p id="missingDates" class="hint">Для сравнения до и после добавьте даты отзывов в CSV.</p>
+        <div id="analysisResult"></div>
+      </div>
+    </section>
+  </div>
+  <footer class="reportFoot"><button id="printReport">Печать / PDF</button><button id="downloadReport">Скачать CSV</button></footer>
+</dialog>
 <script>
 /* MODEL */
 /* REVIEWS */
 /* DASHBOARD */
 /* ASPECTS */
+/* REPORT */
+/* INSIGHTS */
 /* EXPORT */
 /* CORPUS */
 /* APP */

@@ -235,8 +235,12 @@ function trendFinding(dash, mode) {
   if (!delta) return 'Без изменения за два полных периода.';
   return (delta > 0 ? 'Рост на ' : 'Снижение на ') + countFormat.format(Math.abs(delta)) + ' п. п. за два полных периода.';
 }
+function timelineMode() {
+  return el('filter').value ? trendModes.mentions : trendModes[topicMetric];
+}
 function renderTimeline(dash, interval) {
-  const target = el('timeline'), mode = trendModes[topicMetric];
+  const target = el('timeline'), mode = timelineMode();
+  el('breakdown').hidden = !dash.periods.length;
   el('trendTitle').textContent = el('trendSummary').textContent = mode.title;
   el('interval').hidden = !dash.periods.length;
   if (!dash.periods.length) {
@@ -282,6 +286,11 @@ function renderTopics(dash) {
   for (const button of document.querySelectorAll('.topicModes button'))
     button.setAttribute('aria-pressed',String(button.dataset.metric === topicMetric));
   const chart = el('topicChart');
+  const scope = ['положительных','нейтральных','отрицательных'][el('filter').value];
+  const metric = {mentions:'Упоминания',complaints:'Жалобы',praise:'Похвала'}[topicMetric];
+  el('topicScope').textContent = dash.texts && (scope || el('listTopic').value) ?
+    metric + (scope ? ' в ' + scope + ' отзывах' : '') + ' · всего ' + countFormat.format(dash.texts) : '';
+  el('topicScope').hidden = !el('topicScope').textContent;
   const topics = dash.topics.filter(t => t[topicMetric]).sort((a,b) => b[topicMetric]-a[topicMetric]);
   if (!topics.length) {
     chart.replaceChildren(node('p',dash.texts ? 'Совпадений нет.' : 'Нет отзывов с текстом.','emptyChart'));
@@ -294,6 +303,8 @@ function renderTopics(dash) {
     const active = el('listTopic').value === t.name && el('topicAngle').value === topicMetric;
     button.setAttribute('aria-pressed',String(active));
     button.dataset.chartKey = t.name;
+    button.title = t.name + ' — ' + countFormat.format(count) + ' из ' + countFormat.format(dash.texts) +
+      (scope ? ' (' + scope + ')' : '') + '. Один отзыв может затрагивать несколько тем.';
     button.onclick = () => {
       selectTopic(active ? '' : t.name,active ? 'mentions' : topicMetric);
       [...chart.querySelectorAll('.issueLine')].find(line => line.dataset.chartKey === t.name)?.focus({preventScroll:true});

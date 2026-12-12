@@ -27,7 +27,7 @@ function parseTsv(s) {
   if(field || fields.length){fields.push(field);rows.push(fields);}
   return rows;
 }
-function trainModels() {
+function splitRussian() {
   const records=parseTsv(raw.toString('utf8').replace(/\r\n?/g,'\n'));
   records.shift();
   const unique=new Map();
@@ -53,6 +53,10 @@ function trainModels() {
     expandedRu.push(...group.slice(0,6000), ...group.slice(8000));
   }
   shuffle(train); shuffle(hold);
+  return {train,hold,expandedRu,validationRu,unique,shuffle};
+}
+function trainModels() {
+  const {train,hold,expandedRu,validationRu,unique,shuffle}=splitRussian();
   const {features,extendedFeatures,baseline}=new Function(core+';return {features,extendedFeatures,baseline}')();
   const df=new Map();
   for(const row of train)for(const k of features(row.text).keys())df.set(k,1+(df.get(k)||0));
@@ -109,7 +113,31 @@ function trainModels() {
 const cache=option('--model');
 const model=cache ? JSON.parse(fs.readFileSync(cache,'utf8')) : trainModels();
 const englishModelPath=option('--english-model');
-if (englishModelPath) model.englishModel=JSON.parse(fs.readFileSync(englishModelPath,'utf8'));
+if (englishModelPath) {
+  delete model.checkedSources;
+  model.englishModel=JSON.parse(fs.readFileSync(englishModelPath,'utf8'));
+}
+const verificationDir=option('--verify-data');
+if (verificationDir) {
+  const {splitEnglish}=require('./train-english.cjs');
+  const {train,hold,unique,shuffle}=splitRussian();
+  // Replay the original shuffle sequence before drawing the Kaspi and Geo splits.
+  for(let epoch=0;epoch<12;epoch++) shuffle(train);
+  const seen=new Set(unique.keys());
+  const product=loadCorpus(path.join(verificationDir,'kaspi.jsonl'),seen,shuffle,46000);
+  const services=loadCorpus(path.join(verificationDir,'geo.jsonl'),seen,shuffle,46000);
+  const {amazonTest,clothing,yelpTest}=splitEnglish(verificationDir);
+  const predict=new Function('vocab','weights','bias','featureProfile','englishModel',
+    core+'\n'+scoreSource+'\nreturn predict;')(model.vocab,model.weights,model.bias,model.featureProfile,model.englishModel);
+  const sources=[...model.trainingSummary,...model.englishModel.summary];
+  model.checkedSources=[hold,product.test,services.test,amazonTest,clothing.test,yelpTest].map((rows,index)=>{
+    const source=sources[index];
+    if(rows.length!==source.test) throw Error('Unexpected test size for '+source.name);
+    const matrix=Array.from({length:3},()=>[0,0,0]);
+    for(const row of rows) matrix[row.label][predict(row.text)]++;
+    return {name:source.name,matrix};
+  });
+}
 const modelOutput=option('--save-model');
 if(modelOutput) fs.writeFileSync(modelOutput,JSON.stringify(model));
 const data=Object.entries(model).map(([k,v])=>'const '+k+'='+JSON.stringify(v).replaceAll('<','\\u003c')+';').join('\n');
@@ -123,6 +151,8 @@ let result=template
   .replace('/* DASHBOARD */',()=>read('dashboard.js'))
   .replace('/* CORPUS */',()=>`const bundledCorpus = ${JSON.stringify(bundledCorpus)};`)
   .replace('/* ASPECTS */',()=>read('aspects.js'))
+  .replace('/* INSIGHTS */',()=>read('insights.js'))
+  .replace('/* REPORT */',()=>read('report.js'))
   .replace('/* EXPORT */',()=>read('export.js'))
   .replace('/* APP */',()=>ui);
 if (bundledCorpus || model.trainingSummary) {
