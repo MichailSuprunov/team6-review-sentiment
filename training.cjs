@@ -103,7 +103,7 @@ function trainExpanded(rows, feature, shuffle) {
 }
 
 function chooseOffsets(validationSets, scoreText, specialCase, previous, evaluate) {
-  const weightedDomains = [0.45, 0.30, 0.25];
+  const weightedDomains = validationSets.length === 4 ? [0.3375,0.225,0.1875,0.25] : [0.45, 0.30, 0.25];
   const target = evaluate(previous, validationSets[0]).matrix[2];
   const minRecall = target[2] / target.reduce((sum, count) => sum + count, 0);
   const prepared = validationSets.map(rows => rows.map(row => ({

@@ -1,0 +1,34 @@
+{
+  "source": "Ozon",
+  "records": 67462,
+  "products": 336,
+  "withText": 36766,
+  "conflictingGroups": 37,
+  "overlaps": 827,
+  "test": 31118,
+  "classes": [
+    "positive",
+    "neutral",
+    "negative"
+  ],
+  "matrix": [
+    [
+      23863,
+      1543,
+      1242
+    ],
+    [
+      150,
+      362,
+      520
+    ],
+    [
+      199,
+      410,
+      2829
+    ]
+  ],
+  "accuracy": 0.8694003470660068,
+  "macroF1": 0.6197961538040523,
+  "majority": 0.8563532360691561
+}

@@ -807,13 +807,15 @@ function predictEnglish(text, model) {
 
 const reviewFields = {
   text: ['отзыв', 'текст', 'text', 'review'],
-  product: ['товар', 'объект', 'услуга', 'product'],
+  product: ['товар', 'объект', 'услуга', 'product', 'product_id'],
   seller: ['продавец', 'seller'],
   category: ['категория', 'category'],
   variant: ['вариант', 'variant'],
-  rating: ['оценка', 'звезды', 'rating'],
+  rating: ['оценка', 'звезды', 'rating', 'score'],
   date: ['дата', 'date'],
-  id: ['id', 'идентификатор']
+  id: ['id', 'идентификатор', 'uuid'],
+  pros: ['pros', 'достоинства'],
+  cons: ['cons', 'недостатки']
 };
 const topicRules = [
   ['Размер и посадка', /^(размер|посадк|маломер|большемер|сидит|сидят|сел[аи]?$|жмет|велик|тесн|подош)/u,'clothes'],
@@ -922,6 +924,9 @@ function readReviews(input) {
     if (row.length !== format.width) throw Error(location + 'Проверьте число полей.');
     const review = Object.fromEntries(Object.entries(format.positions).map(([key, index]) =>
       [key, index < 0 ? '' : row[index].trim()]));
+    review.text = [...new Set([review.text, review.pros, review.cons].filter(Boolean))].join('\n');
+    delete review.pros;
+    delete review.cons;
     if (review.text.length > 10000) throw Error(location + 'Максимальная длина отзыва — 10 000 символов.');
     if (review.rating && !/^[1-5]$/.test(review.rating)) throw Error(location + 'Оценка должна быть целым числом от 1 до 5.');
     if (review.date && !parseDate(review.date)) throw Error(location + 'Введите дату в формате ГГГГ-ММ-ДД или ДД.ММ.ГГГГ.');

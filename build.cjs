@@ -12,21 +12,7 @@ const option=name=>{
   if(!value || value.startsWith('--')) throw Error('Missing argument for '+name);
   return value;
 };
-function parseTsv(s) {
-  const rows=[]; let fields=[],field='',quoted=false;
-  for(let i=0;i<s.length;i++){
-    const c=s[i];
-    if(quoted && c==='"' && s[i+1]==='"'){field+='"';i++;}
-    else if(c==='"' && (quoted || field===''))quoted=!quoted;
-    else if(!quoted && (c==='\t'||c==='\n')){
-      fields.push(field);field='';
-      if(c==='\n'){rows.push(fields);fields=[];}
-    } else field+=c;
-  }
-  if(quoted)throw Error('Unclosed quote');
-  if(field || fields.length){fields.push(field);rows.push(fields);}
-  return rows;
-}
+const parseTsv=require('./parse-tsv.cjs');
 function splitRussian() {
   const records=parseTsv(raw.toString('utf8').replace(/\r\n?/g,'\n'));
   records.shift();
@@ -97,6 +83,7 @@ function trainModels() {
       {name:'Kaspi', ...product},
       {name:'Яндекс Карты', ...services}
     ];
+    if(option('--ozon')) sources.push({name:'Ozon',...require('./split-ozon.cjs')(option('--ozon'),occupied)});
     const counts=sources.map(({name,train,validation,test})=>({name, train:train.length, validation:validation.length, test:test.length}));
     console.log('Expanded model:', JSON.stringify(counts));
     const trained=trainExpanded(sources.flatMap(source=>source.train),extendedFeatures,shuffle);
@@ -110,6 +97,7 @@ function trainModels() {
   }
   return model;
 }
+if(option('--ozon') && (!option('--kaspi')||option('--model')))throw Error('--ozon requires fresh expanded training');
 const cache=option('--model');
 const model=cache ? JSON.parse(fs.readFileSync(cache,'utf8')) : trainModels();
 const englishModelPath=option('--english-model');
@@ -129,7 +117,7 @@ if (verificationDir) {
   const {amazonTest,clothing,yelpTest}=splitEnglish(verificationDir);
   const predict=new Function('vocab','weights','bias','featureProfile','englishModel',
     core+'\n'+scoreSource+'\nreturn predict;')(model.vocab,model.weights,model.bias,model.featureProfile,model.englishModel);
-  const sources=[...model.trainingSummary,...model.englishModel.summary];
+  const sources=[...model.trainingSummary.slice(0,3),...model.englishModel.summary];
   model.checkedSources=[hold,product.test,services.test,amazonTest,clothing.test,yelpTest].map((rows,index)=>{
     const source=sources[index];
     if(rows.length!==source.test) throw Error('Unexpected test size for '+source.name);
